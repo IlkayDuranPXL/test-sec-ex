@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+    nav { background: #0078d4; color: white; padding: .9rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    nav h1 { font-size: 1.2rem; }
+    nav a { color: white; text-decoration: none; font-size: .9rem; }
+    nav a:hover { text-decoration: underline; }
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    .welcome { background: white; border-radius: 8px; padding: 1.5rem 2rem; margin-bottom: 1.5rem; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+    .welcome h2 { color: #0078d4; margin-bottom: .5rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    .card { background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 6px rgba(0,0,0,.08); text-align: center; }
+    .card h3 { color: #333; font-size: 1rem; margin-bottom: .5rem; }
+    .card a { display: inline-block; margin-top: .8rem; padding: .5rem 1.2rem; background: #0078d4; color: white; border-radius: 4px; text-decoration: none; font-size: .85rem; }
+    .card a:hover { background: #005fa3; }
+  </style>
+</head>
+<body>
+  <nav>
+    <h1>&#9829; HealthBridge</h1>
+    <div>
+      Ingelogd als <strong>{{ user }}</strong> &nbsp;|&nbsp;
+      <a href="/logout">Uitloggen</a>
+    </div>
+  </nav>
+  <div class="container">
+    <div class="welcome">
+      <h2>Welkom, {{ user }}</h2>
+      <p>Gebruik het menu hieronder om patiënten op te zoeken of rapporten te bekijken.</p>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <h3>Patiënt zoeken</h3>
+        <p>Zoek patiëntgegevens op naam.</p>
+        <a href="/search">Zoeken</a>
+      </div>
+      <div class="card">
+        <h3>Mijn patiënten</h3>
+        <p>Overzicht van toegewezen patiënten.</p>
+        <a href="/search">Bekijken</a>
+      </div>
+      <div class="card">
+        <h3>Rapporten</h3>
+        <p>Medische rapporten en dossiers.</p>
+        <a href="/search">Rapporten</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

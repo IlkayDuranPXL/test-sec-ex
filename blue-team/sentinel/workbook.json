@@ -1,0 +1,177 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# HealthBridge — PHANTOM-MED Aanvalstijdlijn\n**Microsoft Sentinel Workbook** | SecurityExpert Team03\n\nDit workbook visualiseert de volledige aanvalsketen van het PHANTOM-MED incident op basis van de 9 KQL-detectieregels."
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "timeRange",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "type": 4,
+            "value": { "durationMs": 86400000 },
+            "typeSettings": { "selectableValues": [
+              { "durationMs": 3600000 },
+              { "durationMs": 14400000 },
+              { "durationMs": 86400000 },
+              { "durationMs": 604800000 }
+            ]}
+          }
+        ]
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 1. Overzicht Sentinel-alerts" },
+      "name": "section1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| summarize Aantal = count() by AlertSeverity\n| order by Aantal desc",
+        "size": 3,
+        "title": "Alerts per severity",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "piechart"
+      },
+      "name": "alertPie"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| project TimeGenerated, AlertName, AlertSeverity, Description\n| order by TimeGenerated asc",
+        "size": 1,
+        "title": "Alerts — chronologisch",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            { "columnMatch": "AlertSeverity", "formatter": 18,
+              "formatOptions": { "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  { "operator": "==", "thresholdValue": "High",   "representation": "redBright" },
+                  { "operator": "==", "thresholdValue": "Medium", "representation": "yellow" },
+                  { "operator": "Default",                        "representation": "blue" }
+                ]}}
+          ]
+        }
+      },
+      "name": "alertTable"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 2. AiTM Phishing — Aanmeldingspatroon" },
+      "name": "section2"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SigninLogs\n| where TimeGenerated {TimeRange}\n| where ResultType == 0\n| extend Country = tostring(LocationDetails.countryOrRegion)\n| summarize Aanmeldingen = count() by Country\n| where Country != \"\"\n| order by Aanmeldingen desc",
+        "size": 3,
+        "title": "Aanmeldingen per land",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "map",
+        "mapSettings": {
+          "locInfo": "CountryISO",
+          "locInfoColumn": "Country",
+          "sizeSettings": "Aanmeldingen",
+          "sizeAggregation": "Sum",
+          "legendMetric": "Aanmeldingen",
+          "legendAggregation": "Sum",
+          "itemColorSettings": {
+            "type": "heatmap",
+            "colorAggregation": "Sum",
+            "nodeColorField": "Aanmeldingen",
+            "heatmapPalette": "redGreen"
+          }
+        }
+      },
+      "name": "signInMap"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SigninLogs\n| where TimeGenerated {TimeRange}\n| where ResultType == 0\n| where RiskLevelDuringSignIn in (\"high\", \"medium\")\n| project TimeGenerated, UserPrincipalName, IPAddress,\n          RiskLevelDuringSignIn,\n          Country = tostring(LocationDetails.countryOrRegion)\n| order by TimeGenerated desc",
+        "size": 1,
+        "title": "Risicovolle aanmeldingen",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "riskySignins"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 3. Lateral Movement — Key Vault & Storage" },
+      "name": "section3"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AzureDiagnostics\n| where TimeGenerated {TimeRange}\n| where ResourceType == \"VAULTS\"\n| where OperationName in (\"SecretGet\", \"SecretList\")\n| summarize Aanroepen = count() by bin(TimeGenerated, 5m), OperationName\n| order by TimeGenerated asc",
+        "size": 0,
+        "title": "Key Vault-aanroepen over tijd",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      },
+      "name": "kvChart"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 4. Exfiltratie — Logic App activiteit" },
+      "name": "section4"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AzureDiagnostics\n| where TimeGenerated {TimeRange}\n| where ResourceType == \"WORKFLOWS\"\n| summarize Runs = count() by resource_workflowName_s, status_s\n| order by Runs desc",
+        "size": 1,
+        "title": "Logic App-runs per workflow",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "logicAppTable"
+    },
+    {
+      "type": 1,
+      "content": { "json": "## 5. MITRE ATT&CK-dekking" },
+      "name": "section5"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| mv-expand todynamic(Techniques)\n| extend Techniek = tostring(Techniques)\n| where Techniek != \"\"\n| summarize Detecties = count() by Techniek\n| order by Detecties desc",
+        "size": 3,
+        "title": "Gedetecteerde MITRE-technieken",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart"
+      },
+      "name": "mitreBar"
+    }
+  ],
+  "styleSettings": {},
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

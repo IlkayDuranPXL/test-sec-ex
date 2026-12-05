@@ -1,0 +1,51 @@
+// ============================================================
+// RULE: SQL Injection — Aanvalspogingen op patiëntenportaal
+// MITRE: T1190 (Exploit Public-Facing Application)
+// TACTIC: Initial Access
+// Severity: Medium
+// Frequentie: elke 5 min, venster 15 min
+// ============================================================
+// Detecteert veelvoorkomende SQL-injectiepatronen in HTTP-requests
+// naar de HealthBridge Container App.
+
+let SQLiPatterns = dynamic([
+    "' OR ",
+    "' --",
+    "' ;",
+    "UNION SELECT",
+    "union select",
+    "1=1",
+    "1 = 1",
+    "DROP TABLE",
+    "xp_cmdshell",
+    "SLEEP(",
+    "WAITFOR DELAY",
+    "' AND '1'='1",
+    "admin'--",
+    "' OR 1=1"
+]);
+
+ContainerAppConsoleLogs
+| where TimeGenerated > ago(15m)
+| where Log has_any (SQLiPatterns)
+| extend RemoteIP = extract(@"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})", 0, Log)
+| extend Pad      = extract(@"(GET|POST) ([^ ]+)", 2, Log)
+| summarize
+    AantalPogingen = count(),
+    UniekePatterns = dcount(Log),
+    Voorbeelden    = make_list(Log, 5),
+    Paden          = make_set(Pad)
+    by ContainerAppName, RemoteIP, bin(TimeGenerated, 5m)
+| where AantalPogingen >= 1
+| extend AlertDetail = strcat(
+    "SQL-injectiepoging vanuit IP ",
+    RemoteIP,
+    " op '",
+    ContainerAppName,
+    "' — ",
+    tostring(AantalPogingen),
+    " pogingen gedetecteerd."
+  )
+| project TimeGenerated, ContainerAppName, RemoteIP,
+          AantalPogingen, Paden, Voorbeelden, AlertDetail
+| order by AantalPogingen desc

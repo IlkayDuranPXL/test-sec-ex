@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Patiënt zoeken</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
+    nav { background: #0078d4; color: white; padding: .9rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    nav h1 { font-size: 1.2rem; }
+    nav a { color: white; text-decoration: none; font-size: .9rem; }
+    nav a:hover { text-decoration: underline; }
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    .search-box { background: white; border-radius: 8px; padding: 1.5rem 2rem; margin-bottom: 1.5rem; box-shadow: 0 1px 6px rgba(0,0,0,.08); display: flex; gap: 1rem; align-items: flex-end; }
+    .search-box label { font-size: .85rem; font-weight: 600; display: block; margin-bottom: .3rem; }
+    .search-box input { padding: .6rem .8rem; border: 1px solid #ccc; border-radius: 4px; font-size: .95rem; min-width: 220px; }
+    .search-box button { padding: .65rem 1.5rem; background: #0078d4; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .search-box button:hover { background: #005fa3; }
+    table { width: 100%; background: white; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.08); border-collapse: collapse; overflow: hidden; }
+    th { background: #0078d4; color: white; padding: .75rem 1rem; text-align: left; font-size: .85rem; }
+    td { padding: .7rem 1rem; border-bottom: 1px solid #eee; font-size: .9rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f5f9ff; }
+    .no-results { background: white; border-radius: 8px; padding: 2rem; text-align: center; color: #666; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+    .error { background: #fde8e8; color: #c0392b; border-radius: 4px; padding: .8rem 1rem; margin-bottom: 1rem; font-size: .85rem; font-family: monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav>
+    <h1>&#9829; HealthBridge</h1>
+    <div><a href="/dashboard">Dashboard</a> &nbsp;|&nbsp; <a href="/logout">Uitloggen</a></div>
+  </nav>
+  <div class="container">
+    <form method="GET" action="/search" class="search-box">
+      <div>
+        <label for="name">Zoeken op familienaam</label>
+        <input type="text" id="name" name="name" value="{{ name }}" placeholder="bv. Janssen" autofocus>
+      </div>
+      <button type="submit">Zoeken</button>
+    </form>
+
+    {% if error %}
+    <!-- Foutmelding lekt SQL-details naar de browser (OWASP A05) -->
+    <div class="error">Databasefout: {{ error }}</div>
+    {% endif %}
+
+    {% if results %}
+    <table>
+      <thead>
+        <tr>
+          <th>Patiënt-ID</th>
+          <th>Voornaam</th>
+          <th>Familienaam</th>
+          <th>Geboortedatum</th>
+          <th>Diagnose</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in results %}
+        <tr>
+          <td>{{ row[0] }}</td>
+          <td>{{ row[1] }}</td>
+          <td>{{ row[2] }}</td>
+          <td>{{ row[3] }}</td>
+          <td>{{ row[4] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif name %}
+    <div class="no-results">Geen patiënten gevonden met familienaam "<strong>{{ name }}</strong>".</div>
+    {% endif %}
+  </div>
+</body>
+</html>

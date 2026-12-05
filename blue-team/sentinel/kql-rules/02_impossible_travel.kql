@@ -1,0 +1,36 @@
+// ============================================================
+// RULE: Impossible Travel — Aanmelding vanuit twee locaties
+// MITRE: T1078 (Valid Accounts)
+// TACTIC: Defense Evasion / Initial Access
+// Severity: Medium
+// Frequentie: elke 15 min, venster 2h
+// ============================================================
+// Detecteert wanneer dezelfde gebruiker binnen 1 uur aanmeldt
+// vanuit twee verschillende landen — fysiek onmogelijk om te reizen.
+
+SigninLogs
+| where TimeGenerated > ago(2h)
+| where ResultType == 0
+| extend Country = tostring(LocationDetails.countryOrRegion)
+| where Country != ""
+| summarize
+    Landen      = make_set(Country),
+    AantalLanden = dcount(Country),
+    EersteTijd  = min(TimeGenerated),
+    LaatsteTijd = max(TimeGenerated),
+    IPAdressen  = make_set(IPAddress)
+    by UserPrincipalName, bin(TimeGenerated, 1h)
+| where AantalLanden >= 2
+| extend TijdsverschilMinuten = datetime_diff('minute', LaatsteTijd, EersteTijd)
+| where TijdsverschilMinuten < 60
+| extend AlertDetail = strcat(
+    UserPrincipalName,
+    " aangemeld vanuit ",
+    tostring(Landen),
+    " binnen ",
+    tostring(TijdsverschilMinuten),
+    " minuten."
+  )
+| project EersteTijd, LaatsteTijd, UserPrincipalName,
+          Landen, IPAdressen, TijdsverschilMinuten, AlertDetail
+| order by EersteTijd desc

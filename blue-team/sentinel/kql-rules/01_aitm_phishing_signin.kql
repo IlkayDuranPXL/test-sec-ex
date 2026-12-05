@@ -1,0 +1,48 @@
+// ============================================================
+// RULE: AiTM Phishing — Verdachte sessie-cookie hergebruik
+// MITRE: T1566.002 (Spearphishing Link) + T1557 (AiTM)
+// TACTIC: Initial Access / Credential Access
+// Severity: High
+// Frequentie: elke 5 min, venster 1h
+// ============================================================
+// Detecteert een succesvolle aanmelding waarbij:
+//   - het risicoscore hoog/medium is (Entra ID Identity Protection)
+//   - OF de aanmelding komt van een verdacht land
+//   - OF de session token gebruikt wordt vanuit een ander IP
+//   dan de token-uitgifte (kenmerk van Evilginx2 AiTM-replay)
+
+let SuspiciousCountries = dynamic(["RU", "CN", "KP", "IR", "NG"]);
+let KnownGoodCountries  = dynamic(["BE", "NL", "LU"]);
+
+SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType == 0                                      // succesvolle aanmelding
+| extend Country = tostring(LocationDetails.countryOrRegion)
+| extend TokenIssuerType = tostring(TokenIssuedAt)
+| where RiskLevelDuringSignIn in ("high", "medium")
+    or (Country !in (KnownGoodCountries) and Country !in (""))
+| join kind=leftouter (
+    // Zoek eerdere aanmelding van dezelfde user binnen 10 min vanuit ander IP
+    SigninLogs
+    | where TimeGenerated > ago(1h)
+    | where ResultType == 0
+    | project PrevTime = TimeGenerated,
+              PrevIP   = IPAddress,
+              UPN2     = UserPrincipalName
+) on $left.UserPrincipalName == $right.UPN2
+| where IPAddress != PrevIP
+    and abs(datetime_diff('minute', TimeGenerated, PrevTime)) < 10
+| summarize
+    Aanmeldingen = count(),
+    IPAdressen   = make_set(IPAddress),
+    Landen       = make_set(Country)
+    by UserPrincipalName, AppDisplayName, RiskLevelDuringSignIn, bin(TimeGenerated, 5m)
+| where Aanmeldingen >= 1
+| extend AlertDetail = strcat(
+    "Mogelijke AiTM-sessie-hergebruik door ",
+    UserPrincipalName,
+    " — IP-wisseling binnen 10 minuten na succesvolle aanmelding."
+  )
+| project TimeGenerated, UserPrincipalName, IPAdressen, Landen,
+          RiskLevelDuringSignIn, AppDisplayName, AlertDetail
+| order by TimeGenerated desc

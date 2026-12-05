@@ -1,0 +1,14 @@
+services:
+  healthbridge:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      # Leeg laten voor lokale SQLite-modus
+      KEYVAULT_URL: ""
+      AZURE_CLIENT_ID: ""
+      FLASK_ENV: development
+    volumes:
+      # Hot-reload tijdens lokale ontwikkeling
+      - ./:/app
+    command: flask run --host=0.0.0.0 --port=80 --debug

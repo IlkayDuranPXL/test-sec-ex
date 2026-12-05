@@ -1,0 +1,144 @@
+from flask import Flask, request, render_template, session, redirect
+import os
+import sqlite3
+
+# Azure SDK — alleen actief als KEYVAULT_URL is ingesteld (Azure-omgeving)
+try:
+    from azure.identity import ManagedIdentityCredential
+    from azure.keyvault.secrets import SecretClient
+    import pyodbc
+    AZURE_AVAILABLE = True
+except ImportError:
+    AZURE_AVAILABLE = False
+
+app = Flask(__name__)
+# VULNERABILITY: zwakke, hardcoded session secret (OWASP A02)
+app.secret_key = 'healthbridge2024'
+
+KEYVAULT_URL   = os.environ.get('KEYVAULT_URL', '')
+AZURE_CLIENT_ID = os.environ.get('AZURE_CLIENT_ID', '')
+LOCAL_DB       = os.path.join(os.path.dirname(__file__), 'local.db')
+
+
+def init_db():
+    sql_file = os.path.join(os.path.dirname(__file__), 'init_db.sql')
+    with open(sql_file) as f:
+        sql = f.read()
+    conn = sqlite3.connect(LOCAL_DB)
+    conn.executescript(sql)
+    conn.commit()
+    conn.close()
+
+
+init_db()
+
+
+def get_connection():
+    """
+    Azure: haalt connection string op via Managed Identity + Key Vault (T1552.005).
+    Lokaal: gebruikt SQLite als fallback.
+    """
+    if KEYVAULT_URL and AZURE_AVAILABLE:
+        credential = ManagedIdentityCredential(client_id=AZURE_CLIENT_ID)
+        kv_client   = SecretClient(vault_url=KEYVAULT_URL, credential=credential)
+        conn_string = kv_client.get_secret('sql-connection-string').value
+        return pyodbc.connect(conn_string), 'mssql'
+    # Lokale fallback
+    conn = sqlite3.connect(LOCAL_DB)
+    conn.row_factory = sqlite3.Row
+    return conn, 'sqlite'
+
+
+# --- Routes ---
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+
+@app.route('/login', methods=['POST'])
+def login():
+    username = request.form.get('username', '')
+    password = request.form.get('password', '')
+
+    conn, db_type = get_connection()
+    cursor = conn.cursor()
+
+    # VULNERABILITY: SQL Injection in authenticatie (OWASP A03)
+    # Input wordt direct in de query geplakt — geen parameters, geen sanitisatie
+    query = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"
+    cursor.execute(query)
+    user = cursor.fetchone()
+    conn.close()
+
+    if user:
+        session['user'] = username
+        return redirect('/dashboard')
+    return render_template('index.html', error='Ongeldige gebruikersnaam of wachtwoord.')
+
+
+@app.route('/dashboard')
+def dashboard():
+    if 'user' not in session:
+        return redirect('/')
+    return render_template('dashboard.html', user=session['user'])
+
+
+@app.route('/search')
+def search():
+    if 'user' not in session:
+        return redirect('/')
+
+    name    = request.args.get('name', '')
+    results = []
+    error   = None
+
+    if name:
+        try:
+            conn, db_type = get_connection()
+            cursor = conn.cursor()
+
+            # VULNERABILITY: SQL Injection in patiëntzoekopdracht (OWASP A03)
+            # Aanvaller kan bijv. invoeren: ' UNION SELECT username,password,3,4,5 FROM users--
+            query = (
+                f"SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
+                f"FROM patients WHERE last_name = '{name}'"
+            )
+            cursor.execute(query)
+            results = cursor.fetchall()
+            conn.close()
+        except Exception as e:
+            # VULNERABILITY: foutmelding lekt interne details (OWASP A05)
+            error = str(e)
+
+    return render_template('search.html', results=results, name=name, error=error)
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect('/')
+
+
+# VULNERABILITY: exposed debug endpoint lekt Managed Identity token (T1552.005)
+# Een aanvaller die dit endpoint ontdekt via directory enumeration krijgt gratis een
+# access token voor Key Vault — zonder wachtwoord, alleen door de URL op te vragen.
+@app.route('/debug/token')
+def debug_token():
+    import urllib.request, json
+    identity_endpoint = os.environ.get('IDENTITY_ENDPOINT', '')
+    identity_header   = os.environ.get('IDENTITY_HEADER', '')
+    if not identity_endpoint:
+        return {'error': 'IDENTITY_ENDPOINT not set', 'mode': 'local'}, 200
+    try:
+        url = f"{identity_endpoint}?resource=https://vault.azure.net&api-version=2019-08-01&client_id={AZURE_CLIENT_ID}"
+        req = urllib.request.Request(url, headers={'X-IDENTITY-HEADER': identity_header})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            token_data = json.loads(resp.read())
+        return token_data, 200
+    except Exception as e:
+        return {'error': str(e)}, 500
+
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=80, debug=True)

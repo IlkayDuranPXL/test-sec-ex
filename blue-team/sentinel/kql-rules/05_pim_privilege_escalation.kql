@@ -1,0 +1,47 @@
+// ============================================================
+// RULE: PIM-misbruik — Privilege escalatie buiten kantoortijden
+// MITRE: T1548.005 (Abuse Elevation Control Mechanism: Temporary PIM)
+// TACTIC: Privilege Escalation
+// Severity: High
+// Frequentie: elke 5 min, venster 1h
+// ============================================================
+// Detecteert PIM-rolactivaties voor hoge-privilege rollen,
+// in het bijzonder buiten normale werkuren (08:00–18:00 BE-tijd).
+
+let HighPrivilegeRoles = dynamic([
+    "Global Administrator",
+    "Privileged Role Administrator",
+    "Security Administrator",
+    "Contributor",
+    "Owner",
+    "User Access Administrator"
+]);
+
+AuditLogs
+| where TimeGenerated > ago(1h)
+| where OperationName == "Add member to role in PIM completed (permanent)"
+    or OperationName == "Add member to role in PIM completed (timebound)"
+    or OperationName == "Add eligible member to role in PIM completed"
+| where Result == "success"
+| extend Actor      = tostring(InitiatedBy.user.userPrincipalName)
+| extend ActorIP    = tostring(InitiatedBy.user.ipAddress)
+| extend TargetUser = tostring(TargetResources[0].userPrincipalName)
+| extend RoleName   = tostring(TargetResources[1].displayName)
+| where RoleName in (HighPrivilegeRoles)
+// Buiten kantoortijden: voor 08:00 of na 18:00 (UTC+1 → UTC 07:00–17:00)
+| extend HourUTC = hourofday(TimeGenerated)
+| where HourUTC < 7 or HourUTC > 17
+| extend AlertDetail = strcat(
+    "PIM-activatie buiten kantoortijden: '",
+    RoleName,
+    "' voor ",
+    TargetUser,
+    " door ",
+    Actor,
+    " om ",
+    format_datetime(TimeGenerated, "HH:mm"),
+    " UTC"
+  )
+| project TimeGenerated, Actor, ActorIP, TargetUser,
+          RoleName, HourUTC, AlertDetail, CorrelationId
+| order by TimeGenerated desc

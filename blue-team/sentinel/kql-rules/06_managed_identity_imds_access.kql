@@ -1,0 +1,35 @@
+// ============================================================
+// RULE: Managed Identity IMDS — Token-ophaling vanuit container
+// MITRE: T1078.004 (Valid Accounts: Cloud Accounts)
+// TACTIC: Credential Access
+// Severity: Medium
+// Frequentie: elke 5 min, venster 30 min
+// ============================================================
+// Detecteert HTTP-aanroepen naar de Azure Instance Metadata Service
+// (169.254.169.254) vanuit de Container App — normaal komt dit
+// alleen voor bij opstarttijden, niet bij herhaalde aanroepen.
+// Meerdere aanroepen in korte tijd wijzen op token-harvesting.
+
+ContainerAppConsoleLogs
+| where TimeGenerated > ago(30m)
+| where Log has "169.254.169.254"
+    or Log has "metadata/identity/oauth2/token"
+    or Log has "imds"
+| summarize
+    AantalAanroepen = count(),
+    UniekeContainers = dcount(ContainerName),
+    Logs = make_list(Log, 10)
+    by ContainerAppName, ContainerName, bin(TimeGenerated, 5m)
+| where AantalAanroepen > 3
+| extend AlertDetail = strcat(
+    "IMDS token-aanroepen gedetecteerd in container '",
+    ContainerName,
+    "' van app '",
+    ContainerAppName,
+    "' — ",
+    tostring(AantalAanroepen),
+    " aanroepen in 5 min."
+  )
+| project TimeGenerated, ContainerAppName, ContainerName,
+          AantalAanroepen, Logs, AlertDetail
+| order by AantalAanroepen desc

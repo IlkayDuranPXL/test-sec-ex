@@ -1,0 +1,40 @@
+// ============================================================
+// RULE: AzureHound — Massale enumeratie van Entra ID-objecten
+// MITRE: T1526 (Cloud Service Discovery)
+// TACTIC: Discovery
+// Severity: Medium
+// Frequentie: elke 10 min, venster 30 min
+// ============================================================
+// AzureHound voert tientallen List-aanroepen uit op service principals,
+// rol-toewijzingen en directory-objecten in korte tijd.
+// Drempel: > 50 List/Read-bewerkingen binnen 10 minuten.
+
+AuditLogs
+| where TimeGenerated > ago(30m)
+| where OperationName in (
+    "List servicePrincipals",
+    "List roleAssignments",
+    "List applications",
+    "List groups",
+    "Get servicePrincipal",
+    "List directoryRoles"
+  )
+| extend Actor = tostring(InitiatedBy.user.userPrincipalName)
+| extend ActorIP = tostring(InitiatedBy.user.ipAddress)
+| where Actor != ""
+| summarize
+    AantalBewerkingen = count(),
+    UniekeOperaties   = dcount(OperationName),
+    Bewerkingen       = make_set(OperationName)
+    by Actor, ActorIP, bin(TimeGenerated, 10m)
+| where AantalBewerkingen > 50
+| extend AlertDetail = strcat(
+    "Mogelijke AzureHound-enumeratie door ",
+    Actor,
+    " — ",
+    tostring(AantalBewerkingen),
+    " directory-aanroepen in 10 minuten."
+  )
+| project TimeGenerated, Actor, ActorIP,
+          AantalBewerkingen, UniekeOperaties, Bewerkingen, AlertDetail
+| order by AantalBewerkingen desc

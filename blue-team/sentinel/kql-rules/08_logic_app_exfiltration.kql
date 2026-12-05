@@ -1,0 +1,47 @@
+// ============================================================
+// RULE: Logic App LOLBaaS — Dataexfiltratie via Azure workflow
+// MITRE: T1537 (Transfer Data to Cloud Account)
+// TACTIC: Exfiltration
+// Severity: High
+// Frequentie: elke 5 min, venster 1h
+// ============================================================
+// Detecteert Logic App-runs die een HTTP-actie uitvoeren naar
+// een extern endpoint buiten het HealthBridge-domein.
+// LOLBaaS: de aanvaller misbruikt een bestaande Logic App als
+// stealth exfil-kanaal — legitiem Azure-verkeer dat niet geblokkeerd wordt.
+
+let InterneDomeinen = dynamic([
+    "healthbridge.be",
+    "azure.com",
+    "microsoft.com",
+    "windows.net",
+    "azure.net"
+]);
+
+AzureDiagnostics
+| where TimeGenerated > ago(1h)
+| where ResourceType == "WORKFLOWS"
+| where OperationName has "workflowRunStarted"
+    or OperationName has "HTTP"
+| extend WorkflowName = tostring(resource_workflowName_s)
+| extend RunStatus    = tostring(status_s)
+| extend ActionName   = tostring(resource_actionName_s)
+| extend OutputBody   = tostring(output_body_s)
+// Zoek naar externe URLs in de output
+| extend ExterneURL = extract(@"https?://([^/\"" ]+)", 0, OutputBody)
+| where isnotempty(ExterneURL)
+| where not(ExterneURL has_any (InterneDomeinen))
+| summarize
+    AantalRuns   = count(),
+    ExterneURLs  = make_set(ExterneURL),
+    Statussen    = make_set(RunStatus)
+    by WorkflowName, bin(TimeGenerated, 5m)
+| extend AlertDetail = strcat(
+    "Logic App '",
+    WorkflowName,
+    "' stuurde data naar extern endpoint(s): ",
+    tostring(ExterneURLs)
+  )
+| project TimeGenerated, WorkflowName, AantalRuns,
+          ExterneURLs, Statussen, AlertDetail
+| order by TimeGenerated desc

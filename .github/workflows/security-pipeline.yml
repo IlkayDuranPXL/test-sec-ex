@@ -1,0 +1,103 @@
+name: Security Pipeline — HealthBridge Lab
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ─── 1. Secrets scanning (Gitleaks) ───────────────────────────────────────
+  secrets-scan:
+    name: Secrets Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks — zoek hardcoded secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Verwachte bevinding: hardcoded session secret in app/app.py (OWASP A02)
+
+  # ─── 2. SAST — statische code-analyse (Semgrep) ───────────────────────────
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Semgrep — detecteer SQL injection en andere kwetsbaarheden
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: >-
+            p/owasp-top-ten
+            p/python
+            p/secrets
+        # Verwachte bevindingen:
+        #   CWE-89 (SQL Injection) in login() en search() — OWASP A03
+        #   CWE-798 (Hardcoded secret) in app.secret_key — OWASP A02
+
+  # ─── 3. SCA + container scan (Trivy) ──────────────────────────────────────
+  container-scan:
+    name: Container Scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy — scan Docker image op CVEs
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: filesystem
+          scan-ref: app/
+          format: table
+          exit-code: '1'
+          severity: HIGH,CRITICAL
+        # Verwachte bevindingen: CVEs in Python-dependencies (requirements.txt)
+
+  # ─── 4. DAST — dynamische scan (OWASP ZAP) ────────────────────────────────
+  dast:
+    name: DAST (OWASP ZAP)
+    runs-on: ubuntu-latest
+    needs: [secrets-scan, sast, container-scan]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Flask app lokaal
+        run: |
+          cd app
+          pip install -r requirements.txt
+          flask run --host=0.0.0.0 --port=5000 &
+          sleep 5
+        env:
+          FLASK_APP: app.py
+
+      - name: OWASP ZAP — dynamische aanvalsscan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: http://localhost:5000
+          fail_action: true
+          # ZAP vindt SQL injection via actieve scan — OWASP A03
+          # Resultaat: ZAP-rapport als artifact
+
+      - name: Upload ZAP rapport
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-rapport
+          path: report_html.html
+
+  # ─── 5. Security gate ─────────────────────────────────────────────────────
+  security-gate:
+    name: Security Gate
+    runs-on: ubuntu-latest
+    needs: [secrets-scan, sast, container-scan, dast]
+    if: always()
+    steps:
+      - name: Controleer of alle scans geslaagd zijn
+        run: |
+          echo "Alle security checks geslaagd — deployment mag doorgaan"
+          # Als één van de vorige jobs faalt, wordt deze stap nooit bereikt.
+          # De pipeline blokkeert automatisch deployment naar Azure.

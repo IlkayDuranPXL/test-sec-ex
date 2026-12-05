@@ -1,0 +1,85 @@
+<!--
+  GoPhish phishing e-mailtemplate — HealthBridge IT-afdeling
+  GEBRUIK: Enkel in labomgeving met toestemming van alle ontvangers
+  Campagne-instelling in GoPhish:
+    - Landing Page URL: jouw Evilginx2 lure-URL
+    - Tracking: ingeschakeld (open + link-click)
+    - {{.URL}} wordt automatisch vervangen door GoPhish
+-->
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Beveiligingsmelding</title>
+</head>
+<body style="margin:0;padding:0;background:#f0f4f8;font-family:'Segoe UI',sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f4f8;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="560" cellpadding="0" cellspacing="0"
+               style="background:white;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden;">
+
+          <!-- Header -->
+          <tr>
+            <td style="background:#0078d4;padding:24px 32px;">
+              <span style="color:white;font-size:1.4rem;font-weight:600;">&#9829; HealthBridge</span>
+              <span style="color:#cce4f7;font-size:.85rem;display:block;margin-top:4px;">
+                IT Beveiligingsdienst
+              </span>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px;">
+              <p style="color:#333;font-size:1rem;margin:0 0 16px;">
+                Beste {{.FirstName}},
+              </p>
+              <p style="color:#555;font-size:.95rem;line-height:1.6;margin:0 0 16px;">
+                Ons beveiligingssysteem heeft een <strong>verdachte aanmeldpoging</strong>
+                gedetecteerd op uw HealthBridge-account vanuit een onbekend apparaat.
+              </p>
+              <p style="color:#555;font-size:.95rem;line-height:1.6;margin:0 0 24px;">
+                Om uw account te beveiligen, vragen we u uw identiteit te bevestigen via
+                de onderstaande knop. Dit is verplicht voor alle medewerkers vóór
+                <strong>vandaag 17:00</strong>.
+              </p>
+
+              <!-- CTA-knop — {{.URL}} wordt door GoPhish vervangen door de Evilginx2 lure-URL -->
+              <table cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="background:#0078d4;border-radius:4px;">
+                    <a href="{{.URL}}"
+                       style="display:inline-block;padding:12px 28px;color:white;
+                              text-decoration:none;font-size:.95rem;font-weight:600;">
+                      Identiteit bevestigen
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="color:#999;font-size:.8rem;margin:24px 0 0;">
+                Als u deze aanmelding herkent, kunt u deze e-mail negeren.<br>
+                Bij vragen: contacteer <a href="mailto:it-security@healthbridge.be"
+                style="color:#0078d4;">it-security@healthbridge.be</a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background:#f8f9fa;padding:16px 32px;border-top:1px solid #eee;">
+              <p style="color:#aaa;font-size:.75rem;margin:0;">
+                HealthBridge NV &nbsp;·&nbsp; Hasseltsebaan 12, 3500 Hasselt
+                &nbsp;·&nbsp; Deze e-mail werd verstuurd door het automatische beveiligingssysteem.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
