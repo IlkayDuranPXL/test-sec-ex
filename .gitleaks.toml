@@ -1,5 +1,12 @@
 title = "HealthBridge Gitleaks Config"
 
+[extend]
+useDefault = false
+
+[allowlist]
+paths = [".semgrep-rules.yml", "docs/"]
+description = "Semgrep-regelbestanden en documentatie bevatten voorbeeldcode — geen echte secrets"
+
 [[rules]]
 id = "flask-hardcoded-secret"
 description = "Hardcoded Flask secret_key (OWASP A02, CWE-798)"

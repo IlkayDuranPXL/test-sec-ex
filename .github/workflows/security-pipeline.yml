@@ -62,7 +62,6 @@ jobs:
   dast:
     name: DAST (OWASP ZAP)
     runs-on: ubuntu-latest
-    needs: [secrets-scan, sast, container-scan]
     steps:
       - uses: actions/checkout@v4
 
@@ -106,6 +105,15 @@ jobs:
     steps:
       - name: Controleer of alle scans geslaagd zijn
         run: |
-          echo "Alle security checks geslaagd — deployment mag doorgaan"
-          # Als één van de vorige jobs faalt, wordt deze stap nooit bereikt.
-          # De pipeline blokkeert automatisch deployment naar Azure.
+          if [[ "${{ needs.secrets-scan.result }}" != "success" || \
+                "${{ needs.sast.result }}" != "success" || \
+                "${{ needs.container-scan.result }}" != "success" || \
+                "${{ needs.dast.result }}" != "success" ]]; then
+            echo "GEBLOKKEERD: één of meer security scans zijn gefaald."
+            echo "  Secrets scan: ${{ needs.secrets-scan.result }}"
+            echo "  SAST:         ${{ needs.sast.result }}"
+            echo "  Container:    ${{ needs.container-scan.result }}"
+            echo "  DAST:         ${{ needs.dast.result }}"
+            exit 1
+          fi
+          echo "Alle security checks geslaagd — deployment mag doorgaan."
