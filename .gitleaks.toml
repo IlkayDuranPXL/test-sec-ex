@@ -1,0 +1,15 @@
+title = "HealthBridge Gitleaks Config"
+
+[[rules]]
+id = "flask-hardcoded-secret"
+description = "Hardcoded Flask secret_key (OWASP A02, CWE-798)"
+regex = '''secret_key\s*=\s*['"][^'"]{6,}['"]'''
+tags = ["flask", "hardcoded-secret", "owasp-a02"]
+severity = "HIGH"
+
+[[rules]]
+id = "hardcoded-password-assignment"
+description = "Hardcoded wachtwoord in SQL INSERT statement (OWASP A02)"
+regex = '''INSERT.*VALUES.*'[A-Za-z0-9!@#$%^&*]{6,}''''
+tags = ["hardcoded-password", "sql", "owasp-a02"]
+severity = "HIGH"

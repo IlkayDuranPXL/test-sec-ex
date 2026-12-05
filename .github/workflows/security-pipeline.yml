@@ -29,13 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Semgrep — detecteer SQL injection en andere kwetsbaarheden
-        uses: semgrep/semgrep-action@v1
+      - uses: actions/setup-python@v5
         with:
-          config: >-
-            p/owasp-top-ten
-            p/python
-            p/secrets
+          python-version: '3.11'
+
+      - name: Semgrep — detecteer SQL injection en andere kwetsbaarheden
+        run: |
+          pip install semgrep
+          semgrep scan --config=p/python --config=p/owasp-top-ten --error app/
         # Verwachte bevindingen:
         #   CWE-89 (SQL Injection) in login() en search() — OWASP A03
         #   CWE-798 (Hardcoded secret) in app.secret_key — OWASP A02
