@@ -65,6 +65,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Installeer systeem-dependencies
+        run: sudo apt-get install -y unixodbc-dev
+
       - name: Start Flask app lokaal
         run: |
           cd app
