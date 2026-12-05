@@ -1,0 +1,28 @@
+rules:
+  - id: sql-injection-fstring
+    patterns:
+      - pattern: |
+          $Q = f"...{$VAR}..."
+          $C.execute($Q)
+    message: >
+      SQL Injection via f-string (CWE-89, OWASP A03):
+      gebruikersinput wordt direct in de SQL-query geplakt zonder sanitisatie.
+      Fix: gebruik geparametriseerde queries: cursor.execute("SELECT ... WHERE x=?", (val,))
+    severity: ERROR
+    languages: [python]
+    metadata:
+      cwe: CWE-89
+      owasp: A03:2021
+
+  - id: hardcoded-flask-secret
+    pattern: |
+      $APP.secret_key = "$SECRET"
+    message: >
+      Hardcoded Flask secret_key (CWE-798, OWASP A02):
+      de session secret staat als plaintext in de broncode.
+      Fix: gebruik os.environ.get('FLASK_SECRET_KEY') en sla de waarde op in Key Vault.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      cwe: CWE-798
+      owasp: A02:2021
