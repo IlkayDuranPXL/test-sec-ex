@@ -5,7 +5,6 @@ import subprocess
 import os
 import sqlite3
 
-# Azure SDK — alleen actief als KEYVAULT_URL is ingesteld (Azure-omgeving)
 try:
     from azure.identity import ManagedIdentityCredential
     from azure.keyvault.secrets import SecretClient
@@ -15,11 +14,7 @@ except ImportError:
     AZURE_AVAILABLE = False
 
 app = Flask(__name__)
-# VULNERABILITY: zwakke, hardcoded session secret (OWASP A02 / CWE-798).
-# Maakt session forgery mogelijk: wie dit secret kent, kan geldige cookies maken.
 app.secret_key = 'healthbridge2024'
-# VULNERABILITY: session-cookie zonder HttpOnly -> leesbaar via JavaScript (OWASP A05 / CWE-1004).
-# Hierdoor kan een XSS-payload document.cookie uitlezen en de sessie exfiltreren.
 app.config['SESSION_COOKIE_HTTPONLY'] = False
 
 KEYVAULT_URL   = os.environ.get('KEYVAULT_URL', '')
@@ -41,7 +36,6 @@ init_db()
 
 
 def get_connection():
-    """Azure: connection string via Managed Identity + Key Vault. Lokaal: SQLite."""
     if KEYVAULT_URL and AZURE_AVAILABLE:
         credential = ManagedIdentityCredential(client_id=AZURE_CLIENT_ID)
         kv_client   = SecretClient(vault_url=KEYVAULT_URL, credential=credential)
@@ -53,7 +47,6 @@ def get_connection():
 
 
 def _query_all(sql, params=()):
-    """Veilige leesquery (geparametriseerd)."""
     conn, _ = get_connection()
     cursor = conn.cursor()
     cursor.execute(sql, params)
@@ -87,10 +80,6 @@ def set_setting(key, value):
     conn.close()
 
 
-# ===========================================================================
-#  Publieke website
-# ===========================================================================
-
 @app.route('/')
 def home():
     return render_template('home.html', user=session.get('user'))
@@ -120,10 +109,6 @@ def contact():
     return render_template('contact.html', user=session.get('user'), sent=sent)
 
 
-# ===========================================================================
-#  Authenticatie
-# ===========================================================================
-
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if 'user' in session:
@@ -133,8 +118,6 @@ def login():
     if request.method == 'POST':
         username = request.form.get('username', '')
         password = request.form.get('password', '')
-        # FIX: geparametriseerde query — geen SQL injection.
-        # Wachtwoorden zijn opgeslagen als (ongezouten) MD5-hash.
         pw_hash = hashlib.md5(password.encode()).hexdigest()
         conn, _ = get_connection()
         cursor = conn.cursor()
@@ -149,7 +132,6 @@ def login():
             return redirect('/dashboard')
         error = 'Ongeldige gebruikersnaam of wachtwoord.'
 
-    # VULNERABILITY: 'msg' wordt ongeëscaped teruggegeven (reflected XSS, OWASP A03 / CWE-79).
     return render_template('login.html', error=error,
                            msg=request.args.get('msg', ''),
                            announcement=get_setting('announcement'))
@@ -161,7 +143,6 @@ def forgot_password():
     if request.method == 'POST':
         username = request.form.get('username', '')
         session['reset_requested_for'] = username
-        # Generieke melding — onthult niet of het account bestaat.
         message = f"Als '{username}' bestaat, is een herstelmail verstuurd."
     return render_template('forgot_password.html', message=message)
 
@@ -171,10 +152,6 @@ def logout():
     session.clear()
     return redirect('/')
 
-
-# ===========================================================================
-#  Afgeschermd portaal
-# ===========================================================================
 
 @app.route('/dashboard')
 def dashboard():
@@ -246,7 +223,6 @@ def search():
     name = request.args.get('name', '')
     results = []
     if name:
-        # FIX: geparametriseerde query — geen SQL injection.
         results = _query_all(
             "SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
             "FROM patients WHERE last_name = ?", (name,)
@@ -262,7 +238,6 @@ def notes():
     conn, _ = get_connection()
     cursor = conn.cursor()
     if request.method == 'POST':
-        # VULNERABILITY: invoer wordt onbewerkt opgeslagen (stored XSS, OWASP A03 / CWE-79).
         cursor.execute(
             "INSERT INTO notes (author, content, created) VALUES (?, ?, ?)",
             (session['user'], request.form.get('content', ''),
@@ -280,8 +255,6 @@ def announcement():
     if 'user' not in session:
         return redirect('/login')
     if request.method == 'POST':
-        # VULNERABILITY: mededeling wordt onbewerkt opgeslagen en site-breed ongeëscaped
-        # getoond (stored XSS op login- én dashboardpagina, OWASP A03 / CWE-79).
         set_setting('announcement', request.form.get('message', ''))
     return render_template('announcement.html', current=get_setting('announcement'),
                            user=session['user'])
@@ -295,8 +268,6 @@ def diagnostics():
     host = ''
     if request.method == 'POST':
         host = request.form.get('host', '')
-        # VULNERABILITY: command injection (OWASP A03 / CWE-78 / T1059).
-        # Gebruikersinvoer wordt rechtstreeks in een shell-commando geplakt.
         try:
             output = subprocess.check_output(
                 "getent hosts " + host, shell=True,
@@ -310,7 +281,6 @@ def diagnostics():
 
 
 def current_role():
-    """Bepaalt de rol op basis van de DB (niet te vertrouwen op de cookie-inhoud)."""
     if 'user' not in session:
         return None
     rows = _query_all("SELECT role FROM users WHERE username = ?", (session['user'],))
@@ -321,7 +291,6 @@ def current_role():
 def beheer():
     if 'user' not in session:
         return redirect('/login')
-    # Alleen admins mogen gebruikers beheren.
     if current_role() != 'admin':
         return render_template('beheer.html', user=session['user'],
                                role=current_role(), users=None, denied=True), 403
@@ -349,7 +318,7 @@ def beheer_delete():
     if 'user' not in session or current_role() != 'admin':
         return redirect('/login')
     target = request.form.get('username', '')
-    if target != session['user']:          # jezelf niet verwijderen
+    if target != session['user']:
         conn, _ = get_connection()
         conn.cursor().execute("DELETE FROM users WHERE username = ?", (target,))
         conn.commit()
@@ -357,7 +326,6 @@ def beheer_delete():
     return redirect(f"/beheer?ok=Gebruiker '{target}' verwijderd.")
 
 
-# VULNERABILITY: exposed debug endpoint lekt Managed Identity token (T1552.005)
 @app.route('/debug/token')
 def debug_token():
     import urllib.request, json
