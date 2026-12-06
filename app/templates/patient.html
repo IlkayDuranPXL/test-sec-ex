@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Patiëntdossier</title>
+  <style>
+    :root{--teal:#0e7c86;--teal-dark:#0b5d66;--ink:#0f2a30;--muted:#5b7b80;--line:#e2eef0;--bg:#eef6f7;--card:#ffffff}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+    .topbar{background:linear-gradient(90deg,var(--teal-dark),var(--teal));color:#fff;padding:.9rem 2rem;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px rgba(11,93,102,.25)}
+    .topbar .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.15rem}
+    .topbar .brand svg{width:22px;height:22px}
+    .topbar .nav{display:flex;gap:1.3rem;font-size:.9rem}
+    .topbar a{color:#fff;text-decoration:none;font-weight:600;opacity:.92}
+    .topbar a:hover{opacity:1;text-decoration:underline}
+    .container{max-width:1000px;margin:2rem auto;padding:0 1.25rem}
+    .back{display:inline-block;color:var(--muted);text-decoration:none;font-size:.9rem;margin-bottom:1rem}
+    .back:hover{color:var(--teal)}
+    .head{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.8rem 2rem;margin-bottom:1.4rem;box-shadow:0 10px 30px -18px rgba(11,93,102,.3);display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
+    .pavatar{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800}
+    .head h2{font-size:1.5rem;font-weight:800}
+    .head .sub{color:var(--muted);font-size:.9rem;margin-top:.2rem}
+    .badge{display:inline-block;padding:.22rem .7rem;border-radius:999px;font-size:.75rem;font-weight:700;margin-left:.5rem}
+    .b-op{background:#fde8e8;color:#b4322b}.b-poli{background:#e3f3f4;color:#0b5d66}.b-ont{background:#e8f6ec;color:#1f7a3d}
+    .meta{margin-left:auto;display:grid;grid-template-columns:repeat(2,auto);gap:.4rem 2rem}
+    .meta div{font-size:.85rem}.meta .k{color:var(--muted)}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px -20px rgba(11,93,102,.35);overflow:hidden;margin-bottom:1.4rem}
+    .panel h3{padding:1.1rem 1.4rem;border-bottom:1px solid var(--line);font-size:1.02rem}
+    table{width:100%;border-collapse:collapse}
+    th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);padding:.6rem 1.4rem;background:#f7fbfb}
+    td{padding:.75rem 1.4rem;border-top:1px solid #eef5f6;font-size:.88rem;vertical-align:top}
+    .empty{padding:1.6rem;color:var(--muted);font-size:.9rem;text-align:center}
+    .notfound{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2.5rem;text-align:center;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      HealthBridge
+    </div>
+    <div class="nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/search">Patiënten</a>
+      <a href="/appointments">Afspraken</a>
+      <a href="/logout">Uitloggen</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <a href="/search" class="back">← Terug naar zoeken</a>
+
+    {% if not patient %}
+    <div class="notfound">Geen patiënt gevonden met ID "<strong>{{ pid }}</strong>".</div>
+    {% else %}
+    <div class="head">
+      <div class="pavatar">{{ patient[1][0] }}{{ patient[2][0] }}</div>
+      <div>
+        <h2>{{ patient[1] }} {{ patient[2] }}
+          {% if patient[9]=='Opgenomen' %}<span class="badge b-op">Opgenomen</span>
+          {% elif patient[9]=='Ontslagen' %}<span class="badge b-ont">Ontslagen</span>
+          {% else %}<span class="badge b-poli">Poliklinisch</span>{% endif %}
+        </h2>
+        <div class="sub">{{ patient[0] }} · geboren {{ patient[3] }} · {{ patient[6] }}</div>
+      </div>
+      <div class="meta">
+        <div><span class="k">Behandelaar:</span> {{ patient[5] }}</div>
+        <div><span class="k">Bloedgroep:</span> {{ patient[7] }}</div>
+        <div><span class="k">Kamer:</span> {{ patient[10] }}</div>
+        <div><span class="k">Telefoon:</span> {{ patient[8] }}</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Diagnose</h3>
+      <div style="padding:1.1rem 1.4rem;font-size:.95rem">{{ patient[4] }}</div>
+    </div>
+
+    <div class="panel">
+      <h3>Afspraken</h3>
+      {% if appointments %}
+      <table>
+        <thead><tr><th>Datum</th><th>Tijd</th><th>Afdeling</th><th>Behandelaar</th><th>Reden</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in appointments %}
+          <tr><td>{{ a[0] }}</td><td>{{ a[1] }}</td><td>{{ a[2] }}</td><td>{{ a[3] }}</td><td>{{ a[4] }}</td><td>{{ a[5] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="empty">Geen afspraken geregistreerd.</div>{% endif %}
+    </div>
+
+    <div class="panel">
+      <h3>Medische rapporten</h3>
+      {% if reports %}
+      <table>
+        <thead><tr><th>Datum</th><th>Type</th><th>Auteur</th><th>Samenvatting</th></tr></thead>
+        <tbody>
+          {% for r in reports %}
+          <tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td><td>{{ r[3] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="empty">Geen rapporten beschikbaar.</div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>

@@ -77,11 +77,81 @@ def login():
     return render_template('index.html', error='Ongeldige gebruikersnaam of wachtwoord.')
 
 
+def _query_all(sql, params=()):
+    """Veilige leesquery (geparametriseerd) voor dashboard/detail-weergaven."""
+    conn, _ = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(sql, params)
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
+
+
+def _scalar(sql, params=()):
+    rows = _query_all(sql, params)
+    return rows[0][0] if rows else 0
+
+
 @app.route('/dashboard')
 def dashboard():
     if 'user' not in session:
         return redirect('/')
-    return render_template('dashboard.html', user=session['user'])
+
+    stats = {
+        'patients':     _scalar("SELECT COUNT(*) FROM patients"),
+        'admitted':     _scalar("SELECT COUNT(*) FROM patients WHERE status = 'Opgenomen'"),
+        'appointments': _scalar("SELECT COUNT(*) FROM appointments WHERE status = 'Gepland'"),
+        'reports':      _scalar("SELECT COUNT(*) FROM reports"),
+    }
+    recent_patients = _query_all(
+        "SELECT patient_id, first_name, last_name, diagnosis, status, doctor "
+        "FROM patients ORDER BY admitted_on DESC LIMIT 6"
+    )
+    upcoming = _query_all(
+        "SELECT a.appt_date, a.appt_time, p.first_name, p.last_name, a.department, a.doctor, a.status "
+        "FROM appointments a JOIN patients p ON p.patient_id = a.patient_id "
+        "WHERE a.status = 'Gepland' ORDER BY a.appt_date, a.appt_time LIMIT 6"
+    )
+    return render_template('dashboard.html', user=session['user'],
+                           stats=stats, recent_patients=recent_patients, upcoming=upcoming)
+
+
+@app.route('/patient/<pid>')
+def patient_detail(pid):
+    if 'user' not in session:
+        return redirect('/')
+
+    patient = _query_all(
+        "SELECT patient_id, first_name, last_name, date_of_birth, diagnosis, doctor, "
+        "gender, blood_type, phone, status, room, admitted_on "
+        "FROM patients WHERE patient_id = ?", (pid,)
+    )
+    if not patient:
+        return render_template('patient.html', patient=None, pid=pid,
+                               appointments=[], reports=[], user=session['user'])
+    appts = _query_all(
+        "SELECT appt_date, appt_time, department, doctor, reason, status "
+        "FROM appointments WHERE patient_id = ? ORDER BY appt_date DESC", (pid,)
+    )
+    reps = _query_all(
+        "SELECT report_date, report_type, author, summary "
+        "FROM reports WHERE patient_id = ? ORDER BY report_date DESC", (pid,)
+    )
+    return render_template('patient.html', patient=patient[0], pid=pid,
+                           appointments=appts, reports=reps, user=session['user'])
+
+
+@app.route('/appointments')
+def appointments():
+    if 'user' not in session:
+        return redirect('/')
+    rows = _query_all(
+        "SELECT a.appt_date, a.appt_time, a.patient_id, p.first_name, p.last_name, "
+        "a.department, a.doctor, a.reason, a.status "
+        "FROM appointments a JOIN patients p ON p.patient_id = a.patient_id "
+        "ORDER BY a.appt_date, a.appt_time"
+    )
+    return render_template('appointments.html', rows=rows, user=session['user'])
 
 
 @app.route('/search')

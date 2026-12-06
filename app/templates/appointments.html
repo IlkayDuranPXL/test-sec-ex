@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Afspraken</title>
+  <style>
+    :root{--teal:#0e7c86;--teal-dark:#0b5d66;--ink:#0f2a30;--muted:#5b7b80;--line:#e2eef0;--bg:#eef6f7;--card:#ffffff}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+    .topbar{background:linear-gradient(90deg,var(--teal-dark),var(--teal));color:#fff;padding:.9rem 2rem;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px rgba(11,93,102,.25)}
+    .topbar .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.15rem}
+    .topbar .brand svg{width:22px;height:22px}
+    .topbar .nav{display:flex;gap:1.3rem;font-size:.9rem}
+    .topbar a{color:#fff;text-decoration:none;font-weight:600;opacity:.92}
+    .topbar a:hover,.topbar a.active{opacity:1;text-decoration:underline}
+    .container{max-width:1100px;margin:2rem auto;padding:0 1.25rem}
+    .page-title{font-size:1.4rem;font-weight:800;margin-bottom:1.2rem}
+    .table-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px -20px rgba(11,93,102,.35)}
+    table{width:100%;border-collapse:collapse}
+    th{background:#f1f8f9;color:var(--teal-dark);padding:.85rem 1.1rem;text-align:left;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line)}
+    td{padding:.8rem 1.1rem;border-bottom:1px solid #eef5f6;font-size:.9rem}
+    tr:last-child td{border-bottom:none}
+    tbody tr:hover td{background:#f5fbfb}
+    .pid a{font-family:'Consolas',monospace;color:var(--teal-dark);font-weight:600;text-decoration:none}
+    .pid a:hover{text-decoration:underline}
+    .badge{display:inline-block;padding:.18rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700}
+    .b-gepland{background:#e3f3f4;color:#0b5d66}.b-afgerond{background:#e8f6ec;color:#1f7a3d}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      HealthBridge
+    </div>
+    <div class="nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/search">Patiënten</a>
+      <a href="/appointments" class="active">Afspraken</a>
+      <a href="/logout">Uitloggen</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2 class="page-title">Afsprakenoverzicht</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Datum</th><th>Tijd</th><th>Patiënt-ID</th><th>Patiënt</th><th>Afdeling</th><th>Behandelaar</th><th>Reden</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td>{{ r[0] }}</td>
+            <td>{{ r[1] }}</td>
+            <td class="pid"><a href="/patient/{{ r[2] }}">{{ r[2] }}</a></td>
+            <td>{{ r[3] }} {{ r[4] }}</td>
+            <td>{{ r[5] }}</td>
+            <td>{{ r[6] }}</td>
+            <td>{{ r[7] }}</td>
+            <td>
+              {% if r[8]=='Afgerond' %}<span class="badge b-afgerond">Afgerond</span>
+              {% else %}<span class="badge b-gepland">Gepland</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
