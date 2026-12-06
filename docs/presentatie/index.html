@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthBridge — PHANTOM-MED | Security Expert presentatie</title>
+<style>
+  :root{
+    --teal:#0e7c86; --teal-dark:#0b5d66; --ink:#0f2a30; --muted:#5b7b80;
+    --line:#dcebed; --bg:#0b5d66; --card:#ffffff; --soft:#eef6f7;
+    --red:#b4322b; --red-soft:#fdecec; --green:#1f7a3d; --green-soft:#e8f6ec;
+    --amber:#b7791f; --amber-soft:#fdf3e2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);
+    background:#09454c;overflow:hidden;
+  }
+  .deck{height:100vh;width:100vw;position:relative}
+  .slide{
+    position:absolute;inset:0;display:none;flex-direction:column;
+    padding:4.2vh 6vw 7vh;background:var(--card);
+    animation:fade .35s ease;
+  }
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* Title slide */
+  .cover{background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;justify-content:center}
+  .cover .kicker{letter-spacing:.35em;text-transform:uppercase;font-size:1.05vw;opacity:.85;font-weight:700}
+  .cover h1{font-size:5.2vw;font-weight:800;line-height:1.02;margin:.35em 0 .2em}
+  .cover .sub{font-size:1.8vw;opacity:.95;font-weight:500}
+  .cover .meta{margin-top:5vh;font-size:1.15vw;opacity:.9;line-height:1.9}
+  .cover .brand{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.6vw;margin-bottom:1vh}
+  .cover .brand svg{width:2vw;height:2vw}
+
+  /* Section header slide */
+  .section{background:linear-gradient(135deg,#0d6a74,#0e7c86);color:#fff;justify-content:center}
+  .section .num{font-size:2vw;opacity:.6;font-weight:800;letter-spacing:.1em}
+  .section h2{font-size:4vw;font-weight:800;margin-top:.1em}
+  .section p{font-size:1.5vw;opacity:.9;margin-top:1vh;max-width:70%}
+
+  h2.title{font-size:2.9vw;font-weight:800;color:var(--teal-dark);line-height:1.05}
+  .eyebrow{color:var(--teal);font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:.95vw;margin-bottom:.6vh}
+  .lead{font-size:1.45vw;color:var(--muted);margin:.4vh 0 2vh;max-width:88%}
+  .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.6vh}
+  ul.clean{list-style:none;display:flex;flex-direction:column;gap:1.3vh}
+  ul.clean li{display:flex;gap:1rem;align-items:flex-start;font-size:1.4vw;line-height:1.35}
+  ul.clean li::before{content:"";flex:0 0 .9vw;height:.9vw;margin-top:.5vh;border-radius:3px;background:var(--teal)}
+  ul.clean li b{color:var(--teal-dark)}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:2.2vw;align-items:start}
+  .cols.c3{grid-template-columns:repeat(3,1fr)}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:2vh 1.6vw}
+  .card h3{font-size:1.35vw;color:var(--teal-dark);margin-bottom:1vh;display:flex;align-items:center;gap:.5rem}
+  .card ul{list-style:none;display:flex;flex-direction:column;gap:.8vh}
+  .card li{font-size:1.08vw;line-height:1.3;color:var(--ink);padding-left:1.1rem;position:relative}
+  .card li::before{content:"›";position:absolute;left:0;color:var(--teal);font-weight:800}
+  .card.attack{background:var(--red-soft);border-color:#f6cbc8}
+  .card.attack h3{color:var(--red)}
+  .card.attack li::before{color:var(--red)}
+  .card.defense{background:var(--green-soft);border-color:#bfe6c9}
+  .card.defense h3{color:var(--green)}
+  .card.defense li::before{color:var(--green)}
+
+  /* Flow / kill-chain */
+  .flow{display:flex;align-items:stretch;gap:.5vw;flex-wrap:wrap;justify-content:center}
+  .step{flex:1;min-width:9vw;background:var(--soft);border:1px solid var(--line);border-radius:12px;
+        padding:1.6vh 1vw;text-align:center;display:flex;flex-direction:column;gap:.6vh;justify-content:center}
+  .step .n{width:1.9vw;height:1.9vw;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;
+           display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:1vw}
+  .step .t{font-size:1.02vw;font-weight:700;color:var(--ink);line-height:1.2}
+  .step .m{font-size:.8vw;color:var(--muted)}
+  .step.fin .n{background:var(--red)}
+  .step.fin{border-color:#f6cbc8;background:var(--red-soft)}
+  .arrow{display:flex;align-items:center;color:var(--teal);font-size:1.6vw;font-weight:800}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vw}
+  .stat{background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;border-radius:16px;padding:2.4vh 1vw;text-align:center}
+  .stat .v{font-size:3vw;font-weight:800;line-height:1}
+  .stat .l{font-size:1vw;opacity:.9;margin-top:.8vh}
+
+  table.rub{width:100%;border-collapse:collapse;font-size:1.12vw}
+  table.rub th,table.rub td{text-align:left;padding:1.1vh 1vw;border-bottom:1px solid var(--line)}
+  table.rub th{background:var(--soft);color:var(--teal-dark);font-size:.95vw;text-transform:uppercase;letter-spacing:.04em}
+  table.rub td b{color:var(--teal-dark)}
+  .tag{display:inline-block;background:var(--teal);color:#fff;border-radius:999px;padding:.15vh .7vw;font-size:.85vw;font-weight:700}
+
+  .ba{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+  .ba .before{background:var(--red-soft);border:1px solid #f6cbc8;border-radius:14px;padding:1.8vh 1.4vw}
+  .ba .after{background:var(--green-soft);border:1px solid #bfe6c9;border-radius:14px;padding:1.8vh 1.4vw}
+  .ba h4{font-size:1.2vw;margin-bottom:1vh}
+  .ba .before h4{color:var(--red)} .ba .after h4{color:var(--green)}
+  .ba code{font-family:'Consolas',monospace;font-size:.92vw;background:rgba(0,0,0,.05);padding:.1em .3em;border-radius:4px}
+  .ba ul{list-style:none;display:flex;flex-direction:column;gap:.8vh}
+  .ba li{font-size:1.02vw;line-height:1.3;padding-left:1.3rem;position:relative}
+  .before li::before{content:"✗";position:absolute;left:0;color:var(--red);font-weight:800}
+  .after li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+
+  .pills{display:flex;flex-wrap:wrap;gap:.8vw}
+  .pill{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:.8vh 1.2vw;font-size:1.05vw;font-weight:600;color:var(--teal-dark)}
+  .pill b{color:var(--teal)}
+
+  .note{margin-top:1.6vh;background:var(--amber-soft);border-left:4px solid var(--amber);border-radius:0 10px 10px 0;
+        padding:1.2vh 1.2vw;font-size:1.05vw;color:#6b4e16}
+  .note b{color:var(--amber)}
+
+  .footer{position:absolute;bottom:2.4vh;left:6vw;right:6vw;display:flex;justify-content:space-between;
+          align-items:center;font-size:.85vw;color:var(--muted)}
+  .footer .f-brand{font-weight:800;color:var(--teal-dark)}
+  .cover .footer,.section .footer{color:rgba(255,255,255,.7)}
+  .cover .footer .f-brand,.section .footer .f-brand{color:#fff}
+
+  .progress{position:fixed;top:0;left:0;height:4px;background:var(--teal);z-index:50;transition:width .3s}
+  .nav{position:fixed;bottom:1.6vh;right:2vw;z-index:50;display:flex;gap:.5rem;align-items:center}
+  .nav button{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:8px;
+              width:2.4vw;height:2.4vw;min-width:34px;min-height:34px;cursor:pointer;font-size:1.1vw;color:var(--teal-dark);font-weight:800}
+  .counter{position:fixed;bottom:1.9vh;left:2vw;z-index:50;font-size:.9vw;color:rgba(255,255,255,.55);font-weight:700}
+  .slide:not(.cover):not(.section) .counter-ink{color:var(--muted)}
+
+  .speaker{display:none}
+  body.notes .speaker{display:block;position:absolute;bottom:7vh;left:6vw;right:6vw;background:#fff8e6;
+          border:1px dashed var(--amber);border-radius:10px;padding:1vh 1.2vw;font-size:1vw;color:#6b4e16}
+
+  @media print{
+    body{overflow:visible;background:#fff}
+    .deck{height:auto}
+    .slide{display:flex!important;position:relative;inset:auto;height:100vh;page-break-after:always;animation:none}
+    .nav,.progress,.counter{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 — COVER -->
+  <section class="slide cover active">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      HealthBridge
+    </div>
+    <div class="kicker">Security Expert · Geïntegreerde opdracht</div>
+    <h1>PHANTOM-MED</h1>
+    <div class="sub">Van cross-site scripting tot volledige accountovername — aanval, detectie &amp; verdediging van een Azure-zorgportaal</div>
+    <div class="meta">
+      <b>Team:</b> Ilkay · Burak · Ferre &nbsp;|&nbsp; 3<sup>e</sup> Bachelor Systeem- &amp; Netwerkbeheer, PXL<br>
+      <b>Repository:</b> github.com/IlkayDuranPXL/test-sec-ex &nbsp;|&nbsp; <b>Demo-video:</b> &lt;link invullen&gt;
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge NV</span><span>Security Expert 2025–2026</span></div>
+  </section>
+
+  <!-- 2 — AGENDA -->
+  <section class="slide">
+    <div class="eyebrow">Agenda</div>
+    <h2 class="title">Wat we vandaag tonen</h2>
+    <div class="body">
+      <div class="cols">
+        <ul class="clean">
+          <li><b>1. Context &amp; scenario</b> — HealthBridge + dreigingsbeeld (CTI)</li>
+          <li><b>2. Aanpak</b> — architectuur, methodologie, frameworks</li>
+          <li><b>3. Red team</b> — de aanvalsketen (demo)</li>
+        </ul>
+        <ul class="clean">
+          <li><b>4. Blue team</b> — detectie, respons &amp; herstel</li>
+          <li><b>5. DevSecOps &amp; remediatie</b> — shift-left</li>
+          <li><b>6. Resultaten, lessons learned &amp; reflectie</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Agenda</span></div>
+  </section>
+
+  <!-- 3 — SECTION: CONTEXT -->
+  <section class="slide section">
+    <div class="num">01</div>
+    <h2>Context &amp; scenario</h2>
+    <p>Een realistisch zorgscenario, gebaseerd op echte dreigingsinformatie.</p>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span>01 — Context</span></div>
+  </section>
+
+  <!-- 4 — SCENARIO -->
+  <section class="slide">
+    <div class="eyebrow">Het scenario</div>
+    <h2 class="title">HealthBridge — een Belgisch patiëntenportaal in Azure</h2>
+    <div class="lead">Een (fictief) ziekenhuis draait een webportaal met patiëntgegevens, afspraken en medische rapporten. Zorgverleners loggen online in.</div>
+    <div class="body">
+      <div class="cols">
+        <div class="card">
+          <h3>🎯 De waarde</h3>
+          <ul>
+            <li>Bijzondere persoonsgegevens (GDPR Art. 9)</li>
+            <li>Patiëntdossiers, diagnoses, afspraken</li>
+            <li>Beschikbaarheid = patiëntveiligheid</li>
+          </ul>
+        </div>
+        <div class="card attack">
+          <h3>👤 De aanvaller — PHANTOM-MED</h3>
+          <ul>
+            <li>Gebaseerd op <b>ALPHV/BlackCat</b> (CTI)</li>
+            <li>Change Healthcare-breach, feb. 2024</li>
+            <li>Grootste healthcare-breach ooit — 6 TB data</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Scenario</span></div>
+    <div class="speaker">Spreker: zet de case neer — een echt klinkend zorgportaal, echte data-impact, en een dreigingsactor die we niet verzinnen maar modelleren op ALPHV (CTI).</div>
+  </section>
+
+  <!-- 5 — CTI -->
+  <section class="slide">
+    <div class="eyebrow">Cyber Threat Intelligence</div>
+    <h2 class="title">Van dreigingsinformatie naar ons lab</h2>
+    <div class="lead">We vertaalden de TTP's van ALPHV/BlackCat naar een concreet, reproduceerbaar aanvalspad en bijpassende detecties.</div>
+    <div class="body">
+      <table class="rub">
+        <tr><th>ALPHV-TTP (CTI)</th><th>Onze implementatie</th><th>MITRE</th></tr>
+        <tr><td>Initial access via sessiediefstal</td><td>XSS → session-cookie stelen</td><td><span class="tag">T1539</span></td></tr>
+        <tr><td>Execution op de host</td><td>Command injection op <code>/diagnostics</code></td><td><span class="tag">T1059</span></td></tr>
+        <tr><td>Valid accounts / defense evasion</td><td>Session forgery via hardcoded secret</td><td><span class="tag">T1078</span></td></tr>
+        <tr><td>Cloud credential access</td><td>Managed Identity → Key Vault (gemodelleerd)</td><td><span class="tag">T1552.005</span></td></tr>
+      </table>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">CTI</span></div>
+  </section>
+
+  <!-- 6 — SECTION: AANPAK -->
+  <section class="slide section">
+    <div class="num">02</div>
+    <h2>Aanpak &amp; architectuur</h2>
+    <p>Infrastructuur, methodologie en de frameworks die de rode draad vormen.</p>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span>02 — Aanpak</span></div>
+  </section>
+
+  <!-- 7 — ARCHITECTUUR -->
+  <section class="slide">
+    <div class="eyebrow">Infrastructuur &amp; architectuur</div>
+    <h2 class="title">Volledig als Infrastructure-as-Code (Bicep)</h2>
+    <div class="body">
+      <div class="flow" style="margin-bottom:2vh">
+        <div class="step"><div class="t">👤 Gebruiker / aanvaller</div><div class="m">HTTPS</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">App Service</div><div class="m">Flask-portaal (Docker/ACR)</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Key Vault</div><div class="m">sql-connection-string</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Azure SQL</div><div class="m">patiëntgegevens</div></div>
+      </div>
+      <div class="cols c3">
+        <div class="card"><h3>Compute</h3><ul><li>App Service + ACR</li><li>User-assigned Managed Identity</li><li>VNet + NSG-segmentatie</li></ul></div>
+        <div class="card"><h3>Data</h3><ul><li>Azure SQL (private)</li><li>Key Vault secrets</li><li>Storage Account</li></ul></div>
+        <div class="card"><h3>SecOps</h3><ul><li>Log Analytics + Sentinel</li><li>Diagnostics → SIEM</li><li>10 KQL-regels + workbook</li></ul></div>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Architectuur</span></div>
+  </section>
+
+  <!-- 8 — METHODOLOGIE / FRAMEWORKS -->
+  <section class="slide">
+    <div class="eyebrow">Methodologie</div>
+    <h2 class="title">Red team + Blue team + DevSecOps</h2>
+    <div class="lead">We bouwen bewust kwetsbaar, vallen aan, detecteren, reageren en herstellen — en vangen alles af in de pijplijn.</div>
+    <div class="body">
+      <div class="cols c3">
+        <div class="card attack"><h3>🔴 Red team</h3><ul><li>Vulnerability scan (ZAP)</li><li>App-laag kill-chain</li><li>Python-tooling</li></ul></div>
+        <div class="card defense"><h3>🔵 Blue team</h3><ul><li>Sentinel-detectie</li><li>NIST IR-playbook</li><li>Geautomatiseerde containment</li></ul></div>
+        <div class="card"><h3>⚙️ DevSecOps</h3><ul><li>SAST, DAST, SCA</li><li>Secrets + IaC scan</li><li>Security gate</li></ul></div>
+      </div>
+      <div class="pills">
+        <span class="pill">Frameworks:</span>
+        <span class="pill"><b>MITRE</b> ATT&amp;CK</span>
+        <span class="pill"><b>NIST</b> SP 800-61r2</span>
+        <span class="pill"><b>ISO</b> 27001</span>
+        <span class="pill"><b>OWASP</b> Top 10</span>
+        <span class="pill"><b>STRIDE</b> threat model</span>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Methodologie</span></div>
+  </section>
+
+  <!-- 9 — SECTION: RED TEAM -->
+  <section class="slide section">
+    <div class="num">03</div>
+    <h2>Red team — de aanval</h2>
+    <p>Eén gestolen sessie wordt volledige accountovername. (Live demo)</p>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span>03 — Red team</span></div>
+  </section>
+
+  <!-- 10 — DE KWETSBAARHEDEN -->
+  <section class="slide">
+    <div class="eyebrow">De bewust ingebouwde zwakheden</div>
+    <h2 class="title">Elke fout is klein — samen zijn ze fataal</h2>
+    <div class="body">
+      <table class="rub">
+        <tr><th>#</th><th>Kwetsbaarheid</th><th>OWASP / CWE</th></tr>
+        <tr><td>V1</td><td>Reflected &amp; stored <b>XSS</b> (<code>/login</code>, <code>/notes</code>, <code>/announcement</code>)</td><td>A03 / CWE-79</td></tr>
+        <tr><td>V2</td><td>Session-cookie <b>zonder HttpOnly</b> → leesbaar via JS</td><td>A05 / CWE-1004</td></tr>
+        <tr><td>V3</td><td><b>Command injection</b> op <code>/diagnostics</code> (RCE)</td><td>A03 / CWE-78</td></tr>
+        <tr><td>V4</td><td><b>Hardcoded session secret</b> → session forgery</td><td>A02 / CWE-798</td></tr>
+        <tr><td>V5</td><td>Wachtwoorden als <b>ongezouten MD5</b></td><td>A02 / CWE-916</td></tr>
+      </table>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Kwetsbaarheden</span></div>
+  </section>
+
+  <!-- 11 — KILL CHAIN -->
+  <section class="slide">
+    <div class="eyebrow">De aanvalsketen</div>
+    <h2 class="title">Van XSS tot admin — zonder ooit een wachtwoord</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="step"><div class="n">1</div><div class="t">Reflected XSS</div><div class="m">/login · ZAP-bevinding</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">2</div><div class="t">Session token gestolen</div><div class="m">MitM · T1539</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">3</div><div class="t">Sessieovername</div><div class="m">zonder wachtwoord</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">4</div><div class="t">Command injection</div><div class="m">RCE · T1059</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">5</div><div class="t">Secret uit broncode</div><div class="m">cat app.py · CWE-798</div></div>
+        <div class="arrow">→</div>
+        <div class="step fin"><div class="n">6</div><div class="t">Session forgery</div><div class="m">admin · T1078</div></div>
+      </div>
+      <div class="note"><b>Kernboodschap:</b> geen enkele stap vereist een wachtwoord. De aanval misbruikt vertrouwen in cookies en één gelekt secret.</div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Kill-chain</span></div>
+  </section>
+
+  <!-- 12 — DEMO 1 -->
+  <section class="slide">
+    <div class="eyebrow">Demo · deel 1</div>
+    <h2 class="title">Scan → XSS session capture (MitM)</h2>
+    <div class="body">
+      <div class="cols">
+        <ul class="clean">
+          <li><b>Scan:</b> OWASP ZAP vindt reflected XSS op <code>/login</code> + cookie zonder HttpOnly</li>
+          <li><b>Capture:</b> <code>live_capture.py</code> plant de payload en wacht op een echte login</li>
+          <li><b>Resultaat:</b> op het inlogmoment wordt de session-cookie naar ons gestuurd</li>
+          <li><b>Overname:</b> ingelogd als dr.peeters — zonder zijn wachtwoord</li>
+        </ul>
+        <div class="card attack">
+          <h3>🖥️ Live op het scherm</h3>
+          <ul>
+            <li>Geprepareerde <code>/login?msg=…</code>-link</li>
+            <li>Slachtoffer logt in (incognito)</li>
+            <li><b>COOKIE OPGEVANGEN → SESSIE OVERGENOMEN</b></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Demo 1</span></div>
+    <div class="speaker">Demo-cue: toon ZAP-bevinding, start live_capture, login als slachtoffer, wijs op "SESSIE OVERGENOMEN". MITRE T1539.</div>
+  </section>
+
+  <!-- 13 — DEMO 2 -->
+  <section class="slide">
+    <div class="eyebrow">Demo · deel 2</div>
+    <h2 class="title">Command injection → het secret vinden</h2>
+    <div class="body">
+      <div class="cols">
+        <ul class="clean">
+          <li>Met de gestolen sessie openen we <b>Systeemdiagnose</b> (<code>/diagnostics</code>)</li>
+          <li>Het Host-veld wordt rechtstreeks in een shell geplakt → <b>RCE</b></li>
+          <li><code>&amp;&amp; ls</code> toont alle bestanden op de server</li>
+          <li><code>&amp;&amp; cat app.py</code> onthult <b>het hardcoded secret</b></li>
+        </ul>
+        <div class="card attack">
+          <h3>🔑 De vondst</h3>
+          <ul>
+            <li><code>app.secret_key = 'healthbridge2024'</code></li>
+            <li>CWE-78 (RCE) + CWE-798 (secret)</li>
+            <li>Dit secret is de hoofdsleutel tot elke sessie</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Demo 2</span></div>
+    <div class="speaker">Demo-cue: toon /diagnostics, injecteer && ls en && cat app.py. Wijs het secret aan. Leg uit: Flask-cookies zijn alleen ondertekend.</div>
+  </section>
+
+  <!-- 14 — DEMO 3 (FINALE) -->
+  <section class="slide">
+    <div class="eyebrow">Demo · deel 3 — de finale</div>
+    <h2 class="title">Session forgery → admin zonder wachtwoord</h2>
+    <div class="body">
+      <div class="cols">
+        <div class="card attack">
+          <h3>⚡ session_demo.py</h3>
+          <ul>
+            <li>We signeren zelf een cookie met het secret</li>
+            <li>Payload: <code>{'user':'admin'}</code></li>
+            <li><b>SESSIE VERVALST — ingelogd als admin</b></li>
+            <li>Geen wachtwoord · geen gestolen cookie</li>
+          </ul>
+        </div>
+        <ul class="clean">
+          <li><b>Waarom dit werkt:</b> Flask-sessies zijn HMAC-gesigneerde cookies — wie het secret kent, bezit élke sessie</li>
+          <li><b>Impact:</b> volledige accountovername, OWASP A02, MITRE T1078</li>
+          <li><b>Hier stopt de aanval</b> — de maximale impact is aangetoond</li>
+        </ul>
+      </div>
+      <div class="note"><b>Gemodelleerd (niet live):</b> via de RCE is ook de MD5-wachtwoorddump en een cloud-pivot (Managed Identity → Key Vault) mogelijk — uitgewerkt in het CTI- en remediatie-rapport.</div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Demo 3 — finale</span></div>
+    <div class="speaker">Demo-cue: draai session_demo.py, plak de cookie in DevTools, refresh → admin. Dit is het hoogtepunt. Daarna: switch naar blue team.</div>
+  </section>
+
+  <!-- 15 — SECTION: BLUE TEAM -->
+  <section class="slide section">
+    <div class="num">04</div>
+    <h2>Blue team — de verdediging</h2>
+    <p>Detecteren, reageren en herstellen. NIST SP 800-61r2.</p>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span>04 — Blue team</span></div>
+  </section>
+
+  <!-- 16 — DETECT -->
+  <section class="slide">
+    <div class="eyebrow">Detect · Security Operations</div>
+    <h2 class="title">Elke aanvalsstap heeft een detectie</h2>
+    <div class="lead">Microsoft Sentinel met 10 KQL-regels. De app stuurt zélf security-events naar de SIEM — command injection via POST-body is anders onzichtbaar.</div>
+    <div class="body">
+      <table class="rub">
+        <tr><th>Aanvalsstap</th><th>Detectieregel</th><th>Bron</th></tr>
+        <tr><td>Reflected XSS op /login</td><td><b>rule 09</b> — web-app injection</td><td>AppServiceHTTPLogs</td></tr>
+        <tr><td>Command injection /diagnostics</td><td><b>rule 09</b> — SECURITY_EVENT</td><td>AppServiceConsoleLogs</td></tr>
+        <tr><td><b>Session forgery</b> (de finale)</td><td><b>rule 10</b> — admin-actie zonder login</td><td>leftanti-join</td></tr>
+        <tr><td>Cloud-pivot (IMDS)</td><td><b>rule 06</b> — /debug/token</td><td>AppServiceConsoleLogs</td></tr>
+      </table>
+      <div class="note"><b>Expert-detail:</b> de app logt <code>SECURITY_EVENT</code>-regels (login, diagnostics_exec, admin_access). Sentinel correleert HTTP-logs mét deze app-telemetry — <b>app → SIEM</b>.</div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Detect</span></div>
+  </section>
+
+  <!-- 17 — RESPOND & RECOVER -->
+  <section class="slide">
+    <div class="eyebrow">Respond &amp; Recover · NIST IR</div>
+    <h2 class="title">Van alert tot herstel — grotendeels geautomatiseerd</h2>
+    <div class="body">
+      <div class="cols">
+        <div class="card defense">
+          <h3>🛑 Containment (&lt; 1 uur)</h3>
+          <ul>
+            <li><b>Secret roteren</b> → álle vervalste cookies dood</li>
+            <li>/diagnostics &amp; /debug/token afsluiten</li>
+            <li>Sessies intrekken · attacker-IP blokkeren (NSG)</li>
+            <li><code>containment.ps1</code> — geautomatiseerd</li>
+          </ul>
+        </div>
+        <div class="card defense">
+          <h3>🔧 Eradication &amp; Recovery</h3>
+          <ul>
+            <li>Command injection patchen (allowlist, geen shell)</li>
+            <li>Secret → Key Vault · MD5 → bcrypt+salt</li>
+            <li>Managed Identity → least privilege</li>
+            <li>GDPR Art. 33 — melding binnen 72u</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note"><b>Diepteverdediging:</b> de pijplijn, de detectie én de respons breken elk de keten op een ander punt.</div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Respond &amp; Recover</span></div>
+  </section>
+
+  <!-- 18 — DEVSECOPS -->
+  <section class="slide">
+    <div class="eyebrow">DevSecOps · shift-left</div>
+    <h2 class="title">De pijplijn vangt alles vóór productie</h2>
+    <div class="body">
+      <div class="flow" style="margin-bottom:1.5vh">
+        <div class="step"><div class="t">Gitleaks</div><div class="m">secrets</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Semgrep</div><div class="m">SAST</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Trivy</div><div class="m">SCA / image</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">OWASP ZAP</div><div class="m">DAST</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Checkov</div><div class="m">IaC</div></div>
+        <div class="arrow">→</div>
+        <div class="step fin"><div class="t">Security gate</div><div class="m">blokkeert deploy</div></div>
+      </div>
+      <ul class="clean">
+        <li><b>Gitleaks</b> vindt het hardcoded secret · <b>Semgrep</b> de command injection &amp; XSS</li>
+        <li><b>ZAP</b> bevestigt de reflected XSS · <b>Checkov</b> de IaC-misconfiguraties</li>
+        <li>Faalt één gate → geen deployment. Elke kwetsbaarheid is <b>aantoonbaar vindbaar</b>.</li>
+      </ul>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">DevSecOps</span></div>
+  </section>
+
+  <!-- 19 — REMEDIATIE -->
+  <section class="slide">
+    <div class="eyebrow">Remediatie</div>
+    <h2 class="title">Voor → na, per kwetsbaarheid</h2>
+    <div class="body">
+      <div class="ba">
+        <div class="before">
+          <h4>✗ Kwetsbaar</h4>
+          <ul>
+            <li><code>subprocess(..., shell=True)</code> met invoer</li>
+            <li><code>secret_key = 'healthbridge2024'</code></li>
+            <li>Cookie zonder HttpOnly · MD5 zonder salt</li>
+            <li>Managed Identity = Contributor</li>
+          </ul>
+        </div>
+        <div class="after">
+          <h4>✓ Veilig</h4>
+          <ul>
+            <li>Geen shell + input-allowlist</li>
+            <li>Secret uit Key Vault (roteerbaar)</li>
+            <li>HttpOnly + CSP · bcrypt met salt</li>
+            <li>Least-privilege RBAC</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Remediatie</span></div>
+  </section>
+
+  <!-- 20 — SECTION: RESULTATEN -->
+  <section class="slide section">
+    <div class="num">05</div>
+    <h2>Resultaten &amp; lessons learned</h2>
+    <p>Wat werkt, wat we leerden en wat we aanbevelen.</p>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span>05 — Resultaten</span></div>
+  </section>
+
+  <!-- 21 — RESULTATEN -->
+  <section class="slide">
+    <div class="eyebrow">Resultaten</div>
+    <h2 class="title">Meetbaar &amp; reproduceerbaar</h2>
+    <div class="body">
+      <div class="stats">
+        <div class="stat"><div class="v">6</div><div class="l">stappen in de kill-chain</div></div>
+        <div class="stat"><div class="v">5</div><div class="l">pipeline security-gates</div></div>
+        <div class="stat"><div class="v">10</div><div class="l">Sentinel KQL-regels</div></div>
+        <div class="stat"><div class="v">100%</div><div class="l">IaC (Bicep)</div></div>
+      </div>
+      <ul class="clean" style="margin-top:2.5vh">
+        <li>Volledige keten <b>end-to-end getest</b>, lokaal én live op Azure</li>
+        <li>Elke kwetsbaarheid wordt <b>gevonden (pipeline)</b>, <b>gedetecteerd (Sentinel)</b> én <b>verholpen (remediatie)</b></li>
+        <li>Alles reproduceerbaar: <code>docker compose up</code> + Bicep-deploy</li>
+      </ul>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Resultaten</span></div>
+  </section>
+
+  <!-- 22 — LESSONS LEARNED -->
+  <section class="slide">
+    <div class="eyebrow">Lessons learned &amp; aanbevelingen</div>
+    <h2 class="title">Wat we meenemen</h2>
+    <div class="body">
+      <div class="cols">
+        <div class="card"><h3>✅ Wat ging goed</h3><ul>
+          <li>Eén coherente kill-chain i.p.v. losse trucs</li>
+          <li>Detectie afgestemd op de echte aanval</li>
+          <li>Sterke automatisatie (IaC + pipeline + IR)</li>
+        </ul></div>
+        <div class="card"><h3>🔁 Wat kan beter / aanbevelingen</h3><ul>
+          <li>Secrets nooit hardcoden → Key Vault + rotatie</li>
+          <li>Defense-in-depth: één fout mag niet fataal zijn</li>
+          <li>Security logging vanaf dag 1 (app → SIEM)</li>
+          <li>Least privilege &amp; Conditional Access</li>
+        </ul></div>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Lessons learned</span></div>
+  </section>
+
+  <!-- 23 — SECURITYCONCEPTEN -->
+  <section class="slide">
+    <div class="eyebrow">Securityconcepten — gekoppeld aan het scenario</div>
+    <h2 class="title">De rode draad door het hele project</h2>
+    <div class="body">
+      <div class="cols">
+        <div class="card"><h3>🧠 CTI &amp; CTM</h3><ul><li>ALPHV-TTP-mapping → lab</li><li>STRIDE threat model</li></ul></div>
+        <div class="card"><h3>🛰️ Security Operations</h3><ul><li>Sentinel · 10 KQL-regels</li><li>App → SIEM telemetry · NIST IR</li></ul></div>
+        <div class="card"><h3>🧩 AppSec</h3><ul><li>OWASP Top 10 · CWE</li><li>SAST/DAST/SCA in CI/CD</li></ul></div>
+        <div class="card"><h3>📏 Frameworks</h3><ul><li>MITRE ATT&amp;CK · NIST · ISO 27001</li><li>GDPR Art. 33/34</li></ul></div>
+      </div>
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge · PHANTOM-MED</span><span class="counter-ink">Securityconcepten</span></div>
+  </section>
+
+  <!-- 24 — CLOSE -->
+  <section class="slide cover">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      HealthBridge
+    </div>
+    <div class="kicker">Bedankt — vragen?</div>
+    <h1 style="font-size:4vw">Diepteverdediging<br>wint van één grote muur</h1>
+    <div class="meta">
+      <b>Repository:</b> github.com/IlkayDuranPXL/test-sec-ex<br>
+      <b>Demo-video:</b> &lt;link invullen&gt; &nbsp;|&nbsp; <b>Team:</b> Ilkay · Burak · Ferre
+    </div>
+    <div class="footer"><span class="f-brand">HealthBridge NV · PHANTOM-MED</span><span>Security Expert 2025–2026</span></div>
+  </section>
+
+</div>
+
+<div class="counter" id="counter">1 / 24</div>
+<div class="nav">
+  <button id="prev" aria-label="Vorige">‹</button>
+  <button id="next" aria-label="Volgende">›</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  function show(n){
+    i = Math.max(0, Math.min(slides.length-1, n));
+    slides.forEach((s,idx)=>s.classList.toggle('active', idx===i));
+    counter.textContent = (i+1)+' / '+slides.length;
+    progress.style.width = ((i+1)/slides.length*100)+'%';
+    // counter color on dark slides
+    const dark = slides[i].classList.contains('cover') || slides[i].classList.contains('section');
+    counter.style.color = dark ? 'rgba(255,255,255,.55)' : 'var(--muted)';
+  }
+  function next(){ show(i+1); }
+  function prev(){ show(i-1); }
+  document.getElementById('next').onclick = next;
+  document.getElementById('prev').onclick = prev;
+  document.addEventListener('keydown', e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); next(); }
+    else if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); prev(); }
+    else if(e.key==='Home'){ show(0); }
+    else if(e.key==='End'){ show(slides.length-1); }
+    else if(e.key.toLowerCase()==='f'){ document.documentElement.requestFullscreen?.(); }
+    else if(e.key.toLowerCase()==='n'){ document.body.classList.toggle('notes'); }
+  });
+  // swipe (touch)
+  let x0=null;
+  document.addEventListener('touchstart',e=>x0=e.touches[0].clientX);
+  document.addEventListener('touchend',e=>{ if(x0===null)return; const dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>50){dx<0?next():prev();} x0=null;});
+  show(0);
+</script>
+</body>
+</html>
