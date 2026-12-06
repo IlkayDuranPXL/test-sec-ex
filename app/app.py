@@ -2,6 +2,7 @@ from flask import Flask, request, render_template, session, redirect
 from werkzeug.security import check_password_hash
 import os
 import sqlite3
+import subprocess
 
 # Azure SDK — alleen actief als KEYVAULT_URL is ingesteld (Azure-omgeving)
 try:
@@ -64,15 +65,11 @@ def login():
 
     conn, db_type = get_connection()
     cursor = conn.cursor()
-
-    # VULNERABILITY: SQL Injection in authenticatie (OWASP A03)
-    # Input wordt direct in de query geplakt — geen parameters, geen sanitisatie
-    query = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"
-    cursor.execute(query)
+    cursor.execute("SELECT username, password FROM users WHERE username = ?", (username,))
     user = cursor.fetchone()
     conn.close()
 
-    if user:
+    if user and check_password_hash(user[1], password):
         session['user'] = username
         return redirect('/dashboard')
     return render_template('index.html', error='Ongeldige gebruikersnaam of wachtwoord.')
@@ -166,21 +163,16 @@ def search():
 
     if name:
         try:
-            conn, db_type = get_connection()
+            conn, _ = get_connection()
             cursor = conn.cursor()
-
-            # VULNERABILITY: SQL Injection in patiëntzoekopdracht (OWASP A03)
-            # Aanvaller kan bijv. invoeren: ' UNION SELECT username,password,3,4,5 FROM users--
-            query = (
-                f"SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
-                f"FROM patients WHERE last_name = '{name}'"
+            cursor.execute(
+                "SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
+                "FROM patients WHERE last_name = ?", (name,)
             )
-            cursor.execute(query)
             results = cursor.fetchall()
             conn.close()
-        except Exception as e:
-            # VULNERABILITY: foutmelding lekt interne details (OWASP A05)
-            error = str(e)
+        except Exception:
+            error = 'Er is een fout opgetreden bij het zoeken.'
 
     return render_template('search.html', results=results, name=name, error=error)
 
@@ -194,7 +186,6 @@ def diagnostics():
     output = ''
 
     if host:
-        import subprocess
         # VULNERABILITY: Command Injection (OWASP A03, CWE-78)
         # host-parameter wordt direct in een shell-commando geplakt — geen sanitisatie
         output = subprocess.getoutput(f"ping -c 1 {host}")
