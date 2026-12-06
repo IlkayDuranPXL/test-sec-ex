@@ -177,6 +177,17 @@ def search():
     return render_template('search.html', results=results, name=name, error=error)
 
 
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    message = None
+    if request.method == 'POST':
+        username = request.form.get('username', '')
+        # Sla username op in session zodat de pagina een cookie aanmaakt
+        session['reset_requested_for'] = username
+        message = f"Als '{username}' bestaat, is een herstelmail verstuurd."
+    return render_template('forgot_password.html', message=message)
+
+
 @app.route('/diagnostics')
 def diagnostics():
     if 'user' not in session:
