@@ -11,7 +11,7 @@
 | Persoon | Blok | Onderwerp | Tijd |
 |---------|------|-----------|------|
 | **Ilkay** | 1 | Architectuur + Threat Model + CTI | 6 min |
-| **Burak** | 2 | Live aanvallen — SQL injection + Session Forgery | 7 min |
+| **Burak** | 2 | Live aanvallen — XSS session capture → RCE → credential crack | 7 min |
 | **Ferre** | 3 | DevSecOps pipeline + IaC scan + Remediatie | 7 min |
 | — | Demo | Live demo (ingebouwd in Blok 2 en 3) | — |
 
@@ -30,7 +30,7 @@ Open `docs/threat-model.md` en `docs/cti-report.md` naast het architectuurschema
 Wijs aan in de architectuurschema: App Service, Key Vault, Managed Identity, Sentinel.
 
 **Threat Model — STRIDE (2 min)**
-> "We hebben een STRIDE-analyse gedaan op de volledige architectuur. De twee meest kritieke bevindingen zijn SQL injection op de login-pagina — CVSS 9.8 — en een hardcoded session secret — CVSS 8.1. We noemen dit aanvalsscenario PHANTOM-MED."
+> "We hebben een STRIDE-analyse gedaan op de volledige architectuur. De meest kritieke bevindingen zijn een command injection in het portaal — CVSS 9.8 — en cross-site scripting waarmee we een sessie overnemen zonder wachtwoord — CVSS 8.8. We noemen dit aanvalsscenario PHANTOM-MED."
 
 Toon de CVSS-tabel uit `threat-model.md`.
 
@@ -45,48 +45,41 @@ Toon de TTP-mapping tabel uit `docs/cti-report.md` sectie 3.
 
 **Open:** https://healthbridge-lab-app.azurewebsites.net
 
-### 2a — Normale login (30 sec)
-Login met `admin` / `admin123`. App werkt normaal. Logout.
+### 2a — Normale login + de website (30 sec)
+Toon de publieke site (home, over-ons, onze-team, contact). Login met `admin` / `admin123`. App werkt normaal. Logout.
 
-### 2b — SQL Injection: login bypass (2 min)
-- **Username:** `' OR '1'='1' --`  
-- **Password:** `iets`
+### 2b — Scan-bevinding tonen (30 sec)
+Open het OWASP ZAP-rapport (`red-team/scanning/`): **Cross Site Scripting (Reflected)** op de `msg`-parameter van de loginpagina.
+> "De DAST-scan vond een reflected XSS op de loginpagina. Dat wordt ons toegangspunt."
 
-> "De SQL-query die de code genereert wordt: `SELECT * FROM users WHERE username = '' OR '1'='1' --`. Die comment-syntax schakelt de wachtwoordcheck uit. '1'='1' is altijd true. We zijn ingelogd zonder enig wachtwoord."
-
-Toon de query uit `app.py:69` in de code.
-
-### 2c — Data dump (1 min)
-Zoekpagina → zoek op: `' OR '1'='1`  
-> "Alle patiëntrecords zijn zichtbaar — naam, geboortedatum, diagnose."
-
-### 2d — Gebruikerstabel leaken (30 sec)
-Zoek: `' UNION SELECT username,password,3,4,5 FROM users--`  
-> "Via UNION SELECT combineren we onze query met de users-tabel. Alle wachtwoorden in plaintext."
-
-### 2e — Flask Session Forgery (3 min)
-
-> "De pipeline heeft ook een hardcoded session secret gevonden: `healthbridge2024`. Dat klinkt onschuldig — maar dat geeft een aanvaller volledige controle over alle sessies."
-
-**Stap 1:** Log in normaal als `dr.peeters` / `Peeters!456`. Kopieer de `session`-cookie uit DevTools (Application → Cookies).
-
-**Stap 2:** Open terminal:
+### 2c — XSS session capture (MitM op de app-laag) (2.5 min)
+Start de catcher die wacht op een echte login:
 ```bash
-pip install flask-unsign
-flask-unsign --decode --cookie '<geplakte_cookie>'
-# Output: {"user": "dr.peeters", "_fresh": true}
+cd red-team/tools
+python live_capture.py --url http://localhost:8080 --vector reflected
 ```
-> "Je ziet de inhoud van de sessie — gewoon leesbare JSON."
+> "Het script bouwt een geprepareerde login-link met de XSS-payload en wacht. Stuur die link naar het slachtoffer."
 
-**Stap 3:**
+Open de geprinte link in een incognitovenster en log in als `dr.peeters` / `Peeters!456`.
+> "Op het moment dat het slachtoffer inlogt, leest de payload `document.cookie` uit — de cookie heeft geen HttpOnly — en stuurt de session token naar ons. Het script neemt de sessie automatisch over: we zijn ingelogd als dr.peeters, zonder zijn wachtwoord ooit te zien. Dit is dezelfde TTP als een MitM die een sessiecookie afvangt — MITRE T1539."
+
+### 2d — Command injection → RCE → credential dump (2 min)
+Met de buitgemaakte sessie misbruiken we de "Systeemdiagnose" in het portaal:
 ```bash
-flask-unsign --sign --secret 'healthbridge2024' --cookie '{"user": "admin", "_fresh": true}'
-# Output: eyJfdXNlciI6ICJhZG1pbiJ9...
+python cmd_exploit.py --url http://localhost:8080 --cookie <buitgemaakte_session> --crack wordlist.txt
 ```
-> "We signeren een nieuwe cookie die zegt dat we admin zijn — met het gestolen secret."
+> "De diagnosepagina plakt onze invoer rechtstreeks in een shell-commando. We injecteren een tweede commando dat de volledige users-tabel dumpt — dat is remote code execution, CVSS 9.8. De wachtwoorden staan als ongezouten MD5-hash."
 
-**Stap 4:** Plak de geforgede cookie in DevTools → refresh.  
-> "Ingelogd als admin — zonder ooit het admin-wachtwoord te kennen. Dit is de directe impact van een hardcoded secret_key. Dat is OWASP A02 — Cryptographic Failures."
+### 2e — Hashes kraken (1 min)
+Het script kraakt de hashes meteen (of los: `python hash_cracker.py users_dump.txt wordlist.txt`).
+> "Ongezouten MD5 is triviaal te kraken met een woordenlijst — 7 op 7 accounts in een fractie van een seconde. Gelijkwaardig met `hashcat -m 0`. We hebben nu élk wachtwoord van élke zorgverlener."
+
+### 2f — (optioneel) Session forgery via hardcoded secret (30 sec)
+> "De pipeline vond ook een hardcoded session secret: `healthbridge2024`. Daarmee kunnen we zelfs zónder een sessie te stelen een geldige admin-cookie signeren."
+```bash
+python session_demo.py --secret healthbridge2024 --user admin
+```
+> "Dat is OWASP A02 — Cryptographic Failures: wie het secret kent, bezit alle sessies."
 
 ---
 
@@ -102,10 +95,11 @@ Rood. Klik op de job → toon de output.
 > "Gitleaks scant de volledige git-history op hardcoded secrets. Het vindt `secret_key = 'healthbridge2024'` op app.py regel 16. Dit is exact het secret dat Burak net gebruikte voor session forgery."
 
 ### Job 2 — Semgrep (1 min)
-Rood. Toon de 2 findings:  
-- `sql-injection-fstring` op `app.py:69` — CWE-89
-- `hardcoded-flask-secret` op `app.py:16` — CWE-798
-> "Semgrep analyseert de broncode statisch. Het herkent het patroon van een f-string in een SQL-query en markeert het als blokkerende bevinding."
+Rood. Toon de findings:  
+- `dangerous-subprocess-use` (shell=True met gebruikersinvoer) op `/diagnostics` — CWE-78
+- `hardcoded-flask-secret` op `app.py` — CWE-798
+- `template-autoescape-off` / `| safe` met gebruikersinvoer — CWE-79
+> "Semgrep analyseert de broncode statisch. Het herkent `subprocess(..., shell=True)` met gebruikersinvoer en het hardcoded secret, en markeert ze als blokkerende bevindingen."
 
 ### Job 3 — Trivy (30 sec)
 Groen.  
@@ -117,7 +111,7 @@ Rood of resultaten tonen.
 
 ### Job 5 — OWASP ZAP DAST (1 min)
 Rood.  
-> "ZAP start de app op en doet een actieve aanvalsscan — zoals een pentester. Het vindt de SQL injection via echte HTTP-requests. Dit is DAST: de draaiende app testen, niet alleen de code."
+> "ZAP start de app op en doet een actieve aanvalsscan — zoals een pentester. Het vindt de reflected XSS op de loginpagina via echte HTTP-requests. Dit is DAST: de draaiende app testen, niet alleen de code."
 
 ### Security gate (30 sec)
 Rood — toon de output: "GEBLOKKEERD".  
@@ -125,7 +119,7 @@ Rood — toon de output: "GEBLOKKEERD".
 
 ### Remediatie-demo (1 min)
 Open `docs/remediatie-rapport.md`.  
-> "In het remediatierapport staat de fix voor elke bevinding. Voor SQL injection: vervang de f-string door een geparametriseerde query — één regel code. Als we die push doen, gaan Semgrep en ZAP groen. Voor de session secret: verplaats die naar een environment variable die Azure Key Vault injecteert. Dan gaan Gitleaks en Semgrep ook groen. Security gate: deployment toegestaan."
+> "In het remediatierapport staat de fix voor elke bevinding. Voor de command injection: geen shell, maar een argumentlijst met allowlist. Voor XSS: verwijder `| safe` en zet een CSP-header. Voor de cookie: HttpOnly + Secure. Voor de session secret: naar Key Vault. Voor de hashing: bcrypt met salt. Als we die pushes doen, gaan Semgrep, ZAP en Gitleaks groen — security gate: deployment toegestaan."
 
 ---
 
@@ -133,22 +127,24 @@ Open `docs/remediatie-rapport.md`.
 
 | Vraag | Antwoord |
 |-------|----------|
-| Waarom is SQL injection nog steeds een probleem? | OWASP A03 staat al 20 jaar op #3. String concatenatie i.p.v. parameterized queries is een klassieke developer-fout, ook in 2026. |
+| Waarom noemen jullie dit een MitM? | De klassieke MitM zit op het netwerk en vangt een sessiecookie af. Wij bereiken exact hetzelfde doel — sessieovername zonder wachtwoord — op de applicatie-laag via XSS. Bovendien reist de cookie over HTTP in het lab in plaintext, dus hij is ook met Wireshark af te luisteren. Zelfde eindresultaat: MITRE T1539. |
+| Waarom is XSS nog steeds een probleem? | OWASP A03 (Injection, incl. XSS) staat al 20 jaar in de top. Het ontbreken van output-escaping en een `| safe` in de template is een klassieke developer-fout, ook in 2026. |
 | Wat is het verschil tussen SAST en DAST? | SAST (Semgrep) analyseert broncode — snel, geen draaiende app nodig, maar mist runtime-context. DAST (ZAP) valt de draaiende app aan — vindt runtime-kwetsbaarheden, maar heeft toegang tot de app nodig. Beide zijn complementair. |
-| Hoe werkt Flask session forgery precies? | Flask-sessies zijn gesigneerde cookies met HMAC-SHA1. Met het secret_key kan iedereen geldige cookies aanmaken. Vergelijk het met een nep-toegangsbadge met het gestolen stempel. |
-| Wat had Checkov voorkomen in productie? | De Key Vault had geen soft delete — één commando van een aanvaller en alle secrets zijn permanent weg. Checkov vindt dit in de code vóór deployment. |
-| Wat doet Sentinel in jullie setup? | Sentinel verzamelt logs van alle Azure-resources. Onze 9 KQL-regels detecteren de ALPHV/BlackCat TTP's: phishing-tokens, impossible travel, bulk Key Vault access, SQL-injectiepatronen. Van alert tot geautomatiseerde containment via `containment.ps1`. |
+| Waarom is command injection zo kritiek? | Het geeft remote code execution: we voeren willekeurige commando's uit op de server. Daarmee lazen we de volledige database uit — maar net zo goed konden we bestanden lezen of de Managed Identity-token stelen. Vandaar CVSS 9.8. |
+| Waarom zijn de MD5-hashes zo snel gekraakt? | Ongezouten MD5 is een snelle hash zonder salt: dezelfde input geeft altijd dezelfde output, dus een woordenlijst volstaat (`hashcat -m 0`). bcrypt/Argon2 met salt maken dit praktisch onhaalbaar. |
+| Hoe werkt Flask session forgery precies? | Flask-sessies zijn gesigneerde cookies met HMAC. Met het secret_key kan iedereen geldige cookies aanmaken. Vergelijk het met een nep-toegangsbadge met het gestolen stempel. |
+| Wat doet Sentinel in jullie setup? | Sentinel verzamelt logs van alle Azure-resources. Onze 9 KQL-regels detecteren de ALPHV/BlackCat TTP's: phishing-tokens, impossible travel, bulk Key Vault access, en XSS/command-injection-patronen op de app-laag. Van alert tot geautomatiseerde containment via `containment.ps1`. |
 | Is jullie CTI gebaseerd op echte data? | Ja — de ALPHV/BlackCat TTP's zijn gedocumenteerd in CISA Advisory AA24-060A en MITRE ATT&CK G1006. Wij hebben die TTP's gebruikt als model voor ons aanvalsscenario. |
-| Wat is de CVSS-score van SQL injection hier? | 9.8 — maximaal voor netwerk-toegankelijke kwetsbaarheid zonder authenticatievereiste, met hoge impact op confidentiality, integrity en availability. |
+| Wat is de CVSS-score van de command injection? | 9.8 — maximaal voor netwerk-toegankelijke kwetsbaarheid met volledige impact op confidentiality, integrity en availability. |
 
 ---
 
 ## Checklist voor de dag zelf
 
-- [ ] App draait op https://healthbridge-lab-app.azurewebsites.net
-- [ ] `flask-unsign` geïnstalleerd (`pip install flask-unsign`)
-- [ ] Session cookie klaarliggen (of live kopiëren tijdens demo)
+- [ ] App draait lokaal (`docker compose up -d`, http://localhost:8080) of op Azure
+- [ ] `pip install -r red-team/tools/requirements.txt` gedaan
+- [ ] Twee browservensters klaar (1 aanvaller-terminal, 1 incognito-slachtoffer)
+- [ ] OWASP ZAP-rapport open (reflected XSS-bevinding zichtbaar)
 - [ ] GitHub Actions pipeline-run staat klaar (meest recente run rood)
-- [ ] `docs/cti-report.md` open in browser
-- [ ] `docs/remediatie-rapport.md` open in browser
+- [ ] `docs/cti-report.md` en `docs/remediatie-rapport.md` open in browser
 - [ ] Sentinel Logs open in Azure Portal met de werkende KQL-query klaar

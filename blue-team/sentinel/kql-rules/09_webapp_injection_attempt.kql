@@ -1,0 +1,59 @@
+// ============================================================
+// RULE: Web-app injection — XSS & command injection op patiëntenportaal
+// MITRE: T1190 (Exploit Public-Facing Application), T1059 (Command & Scripting
+//        Interpreter), T1539 (Steal Web Session Cookie)
+// TACTIC: Initial Access / Execution / Credential Access
+// Severity: High
+// Frequentie: elke 5 min, venster 15 min
+// ============================================================
+// Detecteert XSS-payloads (o.a. de reflected XSS op /login en stored XSS in
+// /notes en /announcement) en command-injection-pogingen (/diagnostics) in
+// HTTP-requests naar de HealthBridge Container App.
+
+let InjectionPatterns = dynamic([
+    "<script",              // XSS
+    "onerror=",             // XSS event handler
+    "onload=",              // XSS event handler
+    "document.cookie",      // session cookie theft (T1539)
+    "javascript:",          // XSS URI scheme
+    "%3Cscript",            // URL-encoded <script
+    "new Image(",           // cookie-exfil via image beacon
+    ";python",              // command injection (RCE)
+    "; python",             // command injection (RCE)
+    "&&",                   // command chaining
+    "$(",                   // command substitution
+    "`",                    // command substitution
+    "/bin/sh",
+    "curl ",
+    "wget "
+]);
+
+ContainerAppConsoleLogs
+| where TimeGenerated > ago(15m)
+| where Log has_any (InjectionPatterns)
+| extend RemoteIP = extract(@"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})", 0, Log)
+| extend Pad      = extract(@"(GET|POST) ([^ ]+)", 2, Log)
+| extend Soort    = case(
+    Log has_any ("<script", "onerror=", "onload=", "document.cookie", "javascript:", "%3Cscript", "new Image("), "XSS / cookie-theft",
+    Log has_any (";python", "; python", "&&", "$(", "/bin/sh", "curl ", "wget "), "Command injection",
+    "Overig")
+| summarize
+    AantalPogingen = count(),
+    UniekePatterns = dcount(Log),
+    Voorbeelden    = make_list(Log, 5),
+    Paden          = make_set(Pad)
+    by ContainerAppName, RemoteIP, Soort, bin(TimeGenerated, 5m)
+| where AantalPogingen >= 1
+| extend AlertDetail = strcat(
+    Soort,
+    "-poging vanuit IP ",
+    RemoteIP,
+    " op '",
+    ContainerAppName,
+    "' — ",
+    tostring(AantalPogingen),
+    " pogingen gedetecteerd."
+  )
+| project TimeGenerated, ContainerAppName, RemoteIP, Soort,
+          AantalPogingen, Paden, Voorbeelden, AlertDetail
+| order by AantalPogingen desc

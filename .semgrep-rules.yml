@@ -1,17 +1,17 @@
 rules:
-  - id: sql-injection-fstring
+  - id: command-injection-shell-true
     patterns:
-      - pattern: |
-          $Q = f"...{$VAR}..."
-          $C.execute($Q)
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
     message: >
-      SQL Injection via f-string (CWE-89, OWASP A03):
-      gebruikersinput wordt direct in de SQL-query geplakt zonder sanitisatie.
-      Fix: gebruik geparametriseerde queries: cursor.execute("SELECT ... WHERE x=?", (val,))
+      OS command injection (CWE-78, OWASP A03):
+      een subprocess wordt met shell=True uitgevoerd; als gebruikersinput in het
+      commando terechtkomt, kan een aanvaller willekeurige commando's uitvoeren (RCE).
+      Fix: geen shell gebruiken — geef een argumentlijst door, bv.
+      subprocess.run(["getent", "hosts", host]) en valideer de input met een allowlist.
     severity: ERROR
     languages: [python]
     metadata:
-      cwe: CWE-89
+      cwe: CWE-78
       owasp: A03:2021
 
   - id: hardcoded-flask-secret
@@ -26,3 +26,32 @@ rules:
     metadata:
       cwe: CWE-798
       owasp: A02:2021
+
+  - id: session-cookie-httponly-disabled
+    pattern: |
+      $APP.config['SESSION_COOKIE_HTTPONLY'] = False
+    message: >
+      Session-cookie zonder HttpOnly (CWE-1004, OWASP A05):
+      de sessiecookie is leesbaar via JavaScript (document.cookie) en kan door
+      XSS gestolen worden. Fix: SESSION_COOKIE_HTTPONLY = True (+ SECURE, SAMESITE).
+    severity: ERROR
+    languages: [python]
+    metadata:
+      cwe: CWE-1004
+      owasp: A05:2021
+
+  - id: jinja-safe-filter-xss
+    patterns:
+      - pattern: "| safe"
+    message: >
+      Potentiële XSS via de Jinja '| safe'-filter (CWE-79, OWASP A03):
+      autoescaping wordt uitgeschakeld; als hier gebruikersinput door gaat,
+      wordt die als HTML/JS uitgevoerd. Fix: verwijder '| safe' op niet-vertrouwde data.
+    severity: WARNING
+    languages: [generic]
+    paths:
+      include:
+        - "*.html"
+    metadata:
+      cwe: CWE-79
+      owasp: A03:2021

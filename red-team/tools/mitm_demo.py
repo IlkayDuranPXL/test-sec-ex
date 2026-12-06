@@ -72,8 +72,8 @@ def login(base: str, user: str, pwd: str) -> requests.Session:
 def main():
     ap = argparse.ArgumentParser(description="XSS session capture demo")
     ap.add_argument("--url", default="http://localhost:8080")
-    ap.add_argument("--attacker", default="admin'  --", help="login voor de aanvaller (SQLi-bypass)")
-    ap.add_argument("--attacker-pass", default="x")
+    ap.add_argument("--attacker", default="admin", help="login voor de aanvaller (geldige creds)")
+    ap.add_argument("--attacker-pass", default="admin123")
     ap.add_argument("--victim", default="dr.peeters")
     ap.add_argument("--victim-pass", default="Peeters!456")
     ap.add_argument("--catcher-port", type=int, default=9000)

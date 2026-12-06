@@ -107,7 +107,7 @@ StorageBlobLogs
 
 ## Fase 4 — Eradication
 
-- [ ] **SQL-injectiekwetsbaarheid patchen** in `app/app.py`  
+- [ ] **XSS- en command-injection-kwetsbaarheden patchen** in `app/app.py`  
   Vervang directe string-interpolatie door geparameteriseerde queries
 
 - [ ] **Alle Key Vault-secrets roteren**  
@@ -153,7 +153,7 @@ StorageBlobLogs
 ### 6.2 Verbeterpunten (Lessons Learned)
 
 1. **Managed Identity over-privileged** → minimale RBAC-scope instellen
-2. **SQL injection** in productieapp → geparameteriseerde queries verplicht stellen via code review
+2. **XSS & command injection** in productieapp → output-escaping + CSP en veilige command-uitvoering verplicht stellen via code review
 3. **Geen phishing-training** → simulaties plannen (kwartaal 1)
 4. **Geen Conditional Access-beleid** → apparaatcompliantie en naamgebonden IP-ranges instellen
 5. **Logic App monitoring ontbrak** → alert #8 aanvullen met inhoudsfilter op request-body-grootte
@@ -164,6 +164,6 @@ StorageBlobLogs
 |---|---|---|
 | Geen phishing-training | A.7.2.2 | PR.AT-1 |
 | Over-privileged RBAC | A.9.2.3 | PR.AC-4 |
-| SQL injection | A.14.2.1 | PR.IP-2 |
+| XSS / command injection | A.14.2.1 | PR.IP-2 |
 | Geen Conditional Access | A.9.4.2 | PR.AC-3 |
 | Ontbrekende Logic App-monitoring | A.12.4.1 | DE.CM-1 |

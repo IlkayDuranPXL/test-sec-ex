@@ -6,12 +6,12 @@
 # ============================================================
 # Wat dit script doet:
 #   - Verbinding maken met de kwetsbare container via RCE of web shell
-#     (verkregen via SQL injection in fase 1)
+#     (verkregen via command injection / RCE in fase 1)
 #   - Azure Instance Metadata Service (IMDS) bevragen
 #   - Managed Identity token ophalen voor Azure Resource Manager
 #   - Token opslaan voor gebruik in de volgende fasen
 #
-# GEBRUIK: Uitvoeren VANUIT de container (na RCE via SQL injection)
+# GEBRUIK: Uitvoeren VANUIT de container (na RCE via command injection)
 # IMDS is alleen bereikbaar van binnenuit de Azure-resource (169.254.169.254)
 
 set -euo pipefail

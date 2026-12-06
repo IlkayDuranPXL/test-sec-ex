@@ -17,7 +17,7 @@ Vink elke stap af nadat deze is voltooid en gedocumenteerd.
   Van `Contributor` (resourcegroup-breed) naar `Storage Blob Data Reader` (storage only)  
   Bicep aanpassen: `main.bicep:71` — rol wijzigen naar specifieke least-privilege rol
 
-- [ ] **SQL-injectie patchen** in `app/app.py`  
+- [ ] **XSS & command injection patchen** in `app/app.py`  
   Vervang f-string query door geparameteriseerde aanroep:
   ```python
   # Voor (kwetsbaar):
@@ -75,9 +75,13 @@ Vink elke stap af nadat deze is voltooid en gedocumenteerd.
 ### Verificatie na herstel
 
 ```bash
-# Verifieer dat SQL injection niet meer werkt
-curl "https://<containerapp-fqdn>/search?name='+OR+1=1--" 
-# Verwacht: lege resultaten, geen foutmelding met DB-details
+# Verifieer dat reflected XSS niet meer reflecteert
+curl "https://<containerapp-fqdn>/login?msg=<script>alert(1)</script>"
+# Verwacht: payload HTML-geëscaped (&lt;script&gt;), niet uitvoerbaar
+
+# Verifieer dat command injection geblokkeerd is
+curl -X POST "https://<containerapp-fqdn>/diagnostics" --data-urlencode "host=localhost; id"
+# Verwacht: geen command-output; invoer afgewezen door allowlist
 
 # Verifieer dat Managed Identity geen Contributor meer heeft
 az role assignment list --assignee <managedIdentityObjectId> --output table

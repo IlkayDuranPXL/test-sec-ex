@@ -22,7 +22,7 @@ Bicep is Microsoft-native, lichter van syntax en heeft directe ARM-integratie. V
 
 ## Wat goed werkte
 
-- De kwetsbare app werkt zoals bedoeld: SQL injection bypass en data dump zijn reproduceerbaar op de live Azure-omgeving
+- De kwetsbare app werkt zoals bedoeld: de volledige app-laag kill-chain (XSS session capture → sessieovername → command injection/RCE → credential dump → MD5-cracking) is reproduceerbaar
 - De STRIDE-analyse hielp om de scope scherp te houden en de aanvalspaden te documenteren voordat we begonnen te bouwen
 - De 9 KQL-regels dekken de volledige kill chain — van phishing tot exfiltratie
 - GitHub Actions pipeline is volledig geautomatiseerd: bij elke push draait de volledige security scan
@@ -36,6 +36,9 @@ De studentensubscriptie had onverwachte beperkingen: `westeurope` en `swedencent
 
 ### IMDS vs. App Service MSI
 We ontdekten dat Azure App Service het Managed Identity token niet via het klassieke IMDS-eindpunt (`169.254.169.254`) aanbiedt, maar via een eigen intern endpoint (`IDENTITY_ENDPOINT`). Dit endpoint is wel beschikbaar voor het app-process, maar niet voor een Kudu SSH-sessie. Dit toont aan dat cloud-security in de praktijk vaak anders werkt dan de documentatie suggereert.
+
+### Scenario-focus: van SQL injection naar session-diefstal
+Oorspronkelijk gebruikten we SQL injection als initiële toegang. We kozen er bewust voor dit te vervangen door een **cross-site scripting → session hijacking**-keten, omdat die naadloos aansluit bij ons CTI-scenario (ALPHV steelt sessies/credentials via AiTM-phishing, MITRE T1539). Zo vertellen app-laag en cloud-laag hetzelfde verhaal: diefstal van sessiemateriaal. Een bewuste scope-keuze was dat onze payload **uitsluitend de session-cookie** exfiltreert en nooit wachtwoorden — we tonen de kwetsbaarheid zonder credential-harvesting in te bouwen.
 
 ### Shift-left vs. live exploitatie
 Aanvankelijk focusten we op live exploitatie van cloud-aanvallen (IMDS token theft, lateral movement). We leerden dat voor een AppSec-opdracht de DevSecOps-aanpak — kwetsbaarheden detecteren vóór deployment — minstens even waardevol is als de live aanval. Shift-left security voorkomt het probleem aan de bron.

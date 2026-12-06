@@ -37,9 +37,9 @@ De PHANTOM-MED aanvalsketen is gemodelleerd naar de gedocumenteerde ALPHV-method
 
 | Fase | PHANTOM-MED aanval | ALPHV TTP | MITRE ATT&CK |
 |------|-------------------|-----------|--------------|
-| Initiële toegang | Evilginx2 phishing → credential diefstal | Gestolen VPN-credentials via phishing | T1566.002 — Spearphishing Link |
-| Authenticatie bypass | SQL injection login bypass | Valid account misbruik | T1078 — Valid Accounts |
-| Gegevenstoegang | SQL UNION SELECT patiëntdata | Data uit databases exfiltreren | T1005 — Data from Local System |
+| Initiële toegang | Evilginx2 phishing + reflected XSS op loginpagina | Gestolen credentials/sessies via phishing | T1566.002 — Spearphishing Link |
+| Sessieovername | XSS session-cookie diefstal (cookie zonder HttpOnly) | Misbruik van geldige sessie | T1539 — Steal Web Session Cookie |
+| Uitvoering & credential access | Command injection (RCE) → dump users-tabel → MD5-hashes kraken | Data uit databases + credential dumping | T1059 / T1110.002 — Password Cracking |
 | Laterale beweging | Managed Identity token → Key Vault | Gebruik van cloud service credentials | T1078.004 — Cloud Accounts |
 | Credential toegang | Key Vault secret leak (SQL-wachtwoord) | Credential dumping via cloud-APIs | T1552.005 — Cloud Instance Metadata API |
 | Exfiltratie | Logic App HTTP-exfiltratie | Geëncrypteerde upload naar externe server | T1537 — Transfer Data to Cloud Account |
@@ -73,7 +73,7 @@ De 9 KQL-regels in `blue-team/sentinel/kql-rules/` zijn direct afgeleid van ALPH
 | `02_impossible_travel.kql` | Login vanuit twee landen tegelijk | T1078 |
 | `07_keyvault_bulk_secret_access.kql` | Bulk-opvragen van Key Vault secrets | T1552.005 |
 | `08_logic_app_exfiltration.kql` | Grote HTTP-calls vanuit Logic App | T1537 |
-| `09_sql_injection_attempt.kql` | SQL-patronen in HTTP-logs | T1190 |
+| `09_webapp_injection_attempt.kql` | XSS / command-injection-patronen in HTTP-logs | T1190 / T1059 |
 
 ---
 
@@ -81,8 +81,10 @@ De 9 KQL-regels in `blue-team/sentinel/kql-rules/` zijn direct afgeleid van ALPH
 
 | Risico | Kans | Impact | CVSS-indicatie |
 |--------|------|--------|----------------|
-| SQL injection → patiëntdata | Hoog | Kritiek | 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) |
-| Session forgery via hardcoded secret | Hoog | Hoog | 8.1 |
+| Command injection (RCE) → patiëntdata | Hoog | Kritiek | 9.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) |
+| XSS → session hijacking (cookie zonder HttpOnly) | Hoog | Hoog | 8.8 |
+| Zwakke wachtwoord-hashing (ongezouten MD5) | Hoog | Hoog | 7.5 |
+| Session forgery via hardcoded secret | Hoog | Hoog | 7.5 |
 | Managed Identity credential theft | Gemiddeld | Kritiek | 8.8 |
 | Key Vault secret exfiltratie | Gemiddeld | Kritiek | 8.1 |
 | IaC-misconfiguratie (Contributor RBAC) | Laag | Kritiek | 7.5 |
@@ -94,7 +96,7 @@ De 9 KQL-regels in `blue-team/sentinel/kql-rules/` zijn direct afgeleid van ALPH
 Gebaseerd op CISA Advisory AA24-060A en ALPHV TTP-analyse:
 
 1. **MFA verplichten** op alle externe toegangspunten — ALPHV misbruikt consequent afwezigheid van MFA
-2. **Parameterized queries** — SQL injection is de meest gebruikte initiële toegangsmethode op webapplicaties
+2. **Output-escaping + CSP en veilige command-uitvoering** — XSS en command injection (OWASP A03) zijn de meest misbruikte webapplicatie-kwetsbaarheden; gebruik nooit `| safe` op gebruikersinvoer en nooit een shell met gebruikersinvoer
 3. **Least privilege RBAC** — Managed Identity mag nooit Contributor-rol hebben; gebruik een custom rol
 4. **Key Vault access policies** beperken tot exact benodigde secrets per applicatie
 5. **Secret rotation** — roteer database-wachtwoorden elke 90 dagen; sla op in Key Vault, nooit in code

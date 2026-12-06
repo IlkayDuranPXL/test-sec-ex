@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Over ons</title>
+  <style>
+    :root{--teal:#0e7c86;--teal-dark:#0b5d66;--ink:#0f2a30;--muted:#5b7b80;--line:#e2eef0;--soft:#eef6f7}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);line-height:1.6;background:#fff}
+    .nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:.9rem 2rem}
+    .nav .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.2rem;color:var(--teal);text-decoration:none}
+    .nav .brand svg{width:24px;height:24px}
+    .nav .links{display:flex;gap:1.6rem;align-items:center;font-size:.92rem}
+    .nav .links a{text-decoration:none;font-weight:600;color:var(--ink);opacity:.85}
+    .nav .links a:hover,.nav .links a.active{opacity:1;color:var(--teal)}
+    .nav .btn{background:var(--teal);color:#fff;padding:.55rem 1.2rem;border-radius:10px;font-weight:700}
+    .nav .btn:hover{background:var(--teal-dark)}
+    .head{background:radial-gradient(900px 400px at 70% -20%,#d7eef0,#fff 60%);padding:3.5rem 2rem 2.5rem;text-align:center}
+    .head h1{font-size:2.4rem;font-weight:800;margin-bottom:.6rem}
+    .head p{color:var(--muted);max-width:40rem;margin:0 auto}
+    .wrap{max-width:900px;margin:0 auto;padding:2.5rem 2rem}
+    .lead{font-size:1.1rem;color:var(--ink);margin-bottom:2rem}
+    h2{font-size:1.4rem;margin:2rem 0 .8rem;color:var(--teal-dark)}
+    p{color:var(--muted);margin-bottom:1rem}
+    .vals{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:1.5rem}
+    @media(max-width:760px){.vals{grid-template-columns:1fr}}
+    .val{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.4rem;box-shadow:0 14px 40px -30px rgba(11,93,102,.5)}
+    .val b{display:block;color:var(--teal-dark);margin-bottom:.4rem}
+    .val span{color:var(--muted);font-size:.9rem}
+    .timeline{border-left:2px solid var(--line);margin-top:1rem;padding-left:1.4rem}
+    .tl{margin-bottom:1.1rem}
+    .tl b{color:var(--teal)}
+    footer{background:var(--soft);border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;margin-top:2rem}
+    footer .inner{max-width:900px;margin:0 auto;padding:2rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+    footer a{color:var(--teal-dark);text-decoration:none;font-weight:600}
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a class="brand" href="/"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>HealthBridge</a>
+    <div class="links">
+      <a href="/">Home</a><a href="/over-ons" class="active">Over ons</a><a href="/onze-team">Onze team</a><a href="/contact">Contact</a>
+      {% if user %}<a class="btn" href="/dashboard">Mijn portaal</a>{% else %}<a class="btn" href="/login">Inloggen</a>{% endif %}
+    </div>
+  </nav>
+
+  <header class="head">
+    <h1>Over HealthBridge</h1>
+    <p>Een Belgisch zorgnetwerk dat technologie inzet om toegankelijke, veilige en mensgerichte zorg te bieden.</p>
+  </header>
+
+  <div class="wrap">
+    <p class="lead">HealthBridge NV werd in 2011 opgericht in Hasselt met één doel: de kloof dichten tussen patiënt en zorgverlener via betrouwbare digitale technologie. Vandaag bedienen we meer dan 24.000 patiënten over acht afdelingen.</p>
+
+    <h2>Onze missie</h2>
+    <p>Wij geloven dat iedereen recht heeft op heldere, veilige en continue zorg. Ons platform geeft patiënten controle over hun eigen medische gegevens en geeft zorgverleners de instrumenten om sneller en beter beslissingen te nemen.</p>
+
+    <h2>Onze waarden</h2>
+    <div class="vals">
+      <div class="val"><b>Privacy voorop</b><span>Medische gegevens worden volgens GDPR en de Belgische wet op patiëntenrechten beschermd.</span></div>
+      <div class="val"><b>Mensgericht</b><span>Technologie staat in dienst van de zorgrelatie, niet andersom.</span></div>
+      <div class="val"><b>Betrouwbaar</b><span>Een platform waar artsen en patiënten 24/7 op kunnen rekenen.</span></div>
+    </div>
+
+    <h2>Onze geschiedenis</h2>
+    <div class="timeline">
+      <div class="tl"><b>2011</b> — Oprichting van HealthBridge NV in Hasselt.</div>
+      <div class="tl"><b>2016</b> — Lancering van het eerste digitale patiëntendossier.</div>
+      <div class="tl"><b>2021</b> — Uitbreiding naar teleconsultaties tijdens de pandemie.</div>
+      <div class="tl"><b>2026</b> — Volledig vernieuwd beveiligd patiëntenportaal in de cloud.</div>
+    </div>
+
+    <h2>Compliance &amp; kwaliteit</h2>
+    <p>HealthBridge werkt volgens erkende internationale standaarden voor informatiebeveiliging (ISO 27001) en volgt het NIST-raamwerk voor incidentbeheer. Jaarlijkse audits en penetratietests waarborgen de veiligheid van onze patiëntgegevens.</p>
+  </div>
+
+  <footer>
+    <div class="inner">
+      <div><strong style="color:var(--teal-dark)">HealthBridge NV</strong> · Grote Markt 1, 3500 Hasselt · info@healthbridge.be</div>
+      <div><a href="/over-ons">Over ons</a> · <a href="/onze-team">Onze team</a> · <a href="/contact">Contact</a> · &copy; 2026</div>
+    </div>
+  </footer>
+</body>
+</html>

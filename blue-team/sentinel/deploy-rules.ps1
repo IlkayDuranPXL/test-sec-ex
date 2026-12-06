@@ -26,7 +26,7 @@ $RuleDefinitions = @(
     @{ File="06_managed_identity_imds_access.kql";   Name="Managed Identity IMDS — Token-ophaling vanuit container"; Severity="Medium"; Tactics=@("CredentialAccess");            Techniques=@("T1078");         FreqMin=5;  PeriodHr=1  },
     @{ File="07_keyvault_bulk_secret_access.kql";    Name="Key Vault — Bulk-toegang tot secrets";                 Severity="High";   Tactics=@("CredentialAccess");                Techniques=@("T1552");         FreqMin=5;  PeriodHr=1  },
     @{ File="08_logic_app_exfiltration.kql";         Name="Logic App LOLBaaS — Dataexfiltratie via Azure workflow"; Severity="High";  Tactics=@("Exfiltration");                   Techniques=@("T1537");         FreqMin=5;  PeriodHr=1  },
-    @{ File="09_sql_injection_attempt.kql";          Name="SQL Injection — Aanvalspogingen op patiëntenportaal"; Severity="Medium"; Tactics=@("InitialAccess");                    Techniques=@("T1190");         FreqMin=5;  PeriodHr=1  }
+    @{ File="09_webapp_injection_attempt.kql";       Name="Web-app injection — XSS & command injection op patiëntenportaal"; Severity="High"; Tactics=@("InitialAccess","Execution","CredentialAccess"); Techniques=@("T1190","T1059","T1539"); FreqMin=5;  PeriodHr=1  }
 )
 
 foreach ($rule in $RuleDefinitions) {

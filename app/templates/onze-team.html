@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Onze team</title>
+  <style>
+    :root{--teal:#0e7c86;--teal-dark:#0b5d66;--ink:#0f2a30;--muted:#5b7b80;--line:#e2eef0;--soft:#eef6f7}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);line-height:1.6;background:#fff}
+    .nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:.9rem 2rem}
+    .nav .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.2rem;color:var(--teal);text-decoration:none}
+    .nav .brand svg{width:24px;height:24px}
+    .nav .links{display:flex;gap:1.6rem;align-items:center;font-size:.92rem}
+    .nav .links a{text-decoration:none;font-weight:600;color:var(--ink);opacity:.85}
+    .nav .links a:hover,.nav .links a.active{opacity:1;color:var(--teal)}
+    .nav .btn{background:var(--teal);color:#fff;padding:.55rem 1.2rem;border-radius:10px;font-weight:700}
+    .nav .btn:hover{background:var(--teal-dark)}
+    .head{background:radial-gradient(900px 400px at 70% -20%,#d7eef0,#fff 60%);padding:3.5rem 2rem 2.5rem;text-align:center}
+    .head h1{font-size:2.4rem;font-weight:800;margin-bottom:.6rem}
+    .head p{color:var(--muted);max-width:40rem;margin:0 auto}
+    .wrap{max-width:1000px;margin:0 auto;padding:2.5rem 2rem}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
+    @media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:560px){.grid{grid-template-columns:1fr}}
+    .member{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem;text-align:center;box-shadow:0 14px 40px -30px rgba(11,93,102,.5)}
+    .ava{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;margin:0 auto 1rem}
+    .member b{display:block;font-size:1.05rem}
+    .member span{color:var(--muted);font-size:.88rem}
+    footer{background:var(--soft);border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;margin-top:2.5rem}
+    footer .inner{max-width:1000px;margin:0 auto;padding:2rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+    footer a{color:var(--teal-dark);text-decoration:none;font-weight:600}
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a class="brand" href="/"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>HealthBridge</a>
+    <div class="links">
+      <a href="/">Home</a><a href="/over-ons">Over ons</a><a href="/onze-team" class="active">Onze team</a><a href="/contact">Contact</a>
+      {% if user %}<a class="btn" href="/dashboard">Mijn portaal</a>{% else %}<a class="btn" href="/login">Inloggen</a>{% endif %}
+    </div>
+  </nav>
+
+  <header class="head">
+    <h1>Onze team</h1>
+    <p>Een multidisciplinair team van artsen, verpleegkundigen en specialisten staat voor u klaar.</p>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      {% for name, role, initials in members %}
+      <div class="member">
+        <div class="ava">{{ initials }}</div>
+        <b>{{ name }}</b>
+        <span>{{ role }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <footer>
+    <div class="inner">
+      <div><strong style="color:var(--teal-dark)">HealthBridge NV</strong> · Grote Markt 1, 3500 Hasselt · info@healthbridge.be</div>
+      <div><a href="/over-ons">Over ons</a> · <a href="/onze-team">Onze team</a> · <a href="/contact">Contact</a> · &copy; 2026</div>
+    </div>
+  </footer>
+</body>
+</html>

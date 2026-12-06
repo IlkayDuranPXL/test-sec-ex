@@ -9,7 +9,7 @@
 
 HealthBridge NV is een fictief Belgisch zorgbedrijf met een online patiëntenportaal dat volledig in Microsoft Azure draait. Het project demonstreert een volledig security-assessment: van kwetsbare applicatie en cloud-misconfiguraties tot DevSecOps-pipeline, Sentinel-detectie en incident response.
 
-**Aanvalsscenario (PHANTOM-MED):** SQL injection op de webapplicatie → credential diefstal → pivot naar Azure cloud via over-privileged Managed Identity → Key Vault secret leak.
+**Aanvalsscenario (PHANTOM-MED):** een aanvaller onderschept een **session token** van een inloggende zorgverlener via **cross-site scripting** (applicatie-laag MitM) → neemt de sessie over zonder wachtwoord → misbruikt een **command injection** in het portaal (RCE) om de volledige gebruikerstabel te dumpen → **kraakt de zwakke MD5-hashes** tot alle wachtwoorden → pivot naar de Azure cloud via een over-privileged Managed Identity → Key Vault secret leak. Dezelfde TTP (diefstal van sessiecookies, MITRE **T1539**) verbindt de app-laag met het cloud-AiTM-phishingscenario.
 
 ---
 
@@ -49,19 +49,22 @@ HealthBridge NV is een fictief Belgisch zorgbedrijf met een online patiëntenpor
 ### DevSecOps Security Pipeline
 GitHub Actions workflow met 4 security scanners:
 - **Gitleaks** — detecteert hardcoded secrets (OWASP A02, CWE-798)
-- **Semgrep** — SAST: SQL injection en credentials in broncode (CWE-89)
+- **Semgrep** — SAST: command injection, `| safe`-XSS en hardcoded secrets in broncode (CWE-78/79/798)
 - **Trivy** — CVEs in Docker image en Python-dependencies
-- **OWASP ZAP** — DAST: dynamische aanvalsscan op de draaiende app
+- **OWASP ZAP** — DAST: dynamische aanvalsscan op de draaiende app (vindt de reflected XSS)
 
 Pipeline blokkeert deployment automatisch bij elke HIGH/CRITICAL bevinding.
 
 ### Kwetsbare Flask-app (OWASP Top 10)
-| Kwetsbaarheid | Locatie | CWE |
-|---------------|---------|-----|
-| SQL Injection (login bypass) | `app.py:69` | CWE-89 |
-| SQL Injection (data dump) | `app.py:106` | CWE-89 |
-| Hardcoded session secret | `app.py:16` | CWE-798 |
-| Error disclosure | `app.py:110` | CWE-209 |
+| Kwetsbaarheid | Locatie | OWASP / CWE |
+|---------------|---------|-------------|
+| Reflected XSS (`msg` op loginpagina) | `app.py` `/login` + `login.html` | A03 / CWE-79 |
+| Stored XSS (site-brede mededeling-banner) | `app.py` `/announcement` | A03 / CWE-79 |
+| Stored XSS (teamberichten) | `app.py` `/notes` + `notes.html` | A03 / CWE-79 |
+| Command injection / RCE (`host` op /diagnostics) | `app.py` `/diagnostics` | A03 / CWE-78 |
+| Session-cookie zonder HttpOnly (leesbaar via JS) | `app.py` `SESSION_COOKIE_HTTPONLY=False` | A05 / CWE-1004 |
+| Hardcoded session secret (`healthbridge2024`) | `app.py` `secret_key` | A02 / CWE-798 |
+| Zwakke wachtwoord-hashing (ongezouten MD5) | `init_db.sql` | A02 / CWE-916 |
 
 ### Azure Misconfiguraties (intentioneel)
 | Misconfiguratie | Resource | MITRE |
@@ -80,7 +83,7 @@ Pipeline blokkeert deployment automatisch bij elke HIGH/CRITICAL bevinding.
 | 06 | Managed Identity IMDS-toegang | T1552.005 |
 | 07 | Key Vault bulk secret access | T1530 |
 | 08 | Logic App exfiltratie | T1537 |
-| 09 | SQL injection poging | T1190 |
+| 09 | XSS / command injection poging (app-laag) | T1190 / T1059 |
 
 ---
 
@@ -92,13 +95,24 @@ docker compose up -d
 # App beschikbaar op http://localhost:8080
 ```
 
-**Testgebruikers:**
+**Testgebruikers** (wachtwoorden worden als ongezouten MD5 opgeslagen):
 - `admin` / `admin123`
 - `dr.peeters` / `Peeters!456`
 
-**SQL injection demo:**
-- Login bypass: username `' OR '1'='1' --`
-- Data dump: zoek op `' OR '1'='1`
+**Aanvalsketen-demo (XSS → sessieovername → RCE → credential dump → crack):**
+```bash
+cd red-team/tools
+pip install -r requirements.txt
+
+# 1. Session capture via reflected XSS op de loginpagina (wacht op een echte login)
+python live_capture.py --url http://localhost:8080 --vector reflected
+
+# 2. Command injection -> dump users-tabel -> kraak de MD5-hashes
+python cmd_exploit.py --url http://localhost:8080 --login admin:admin123 --crack wordlist.txt
+#    of met de buitgemaakte cookie uit stap 1 (zonder wachtwoord):
+python cmd_exploit.py --url http://localhost:8080 --cookie <session> --crack wordlist.txt
+```
+Zie [`red-team/tools/MITM_DEMO.md`](red-team/tools/MITM_DEMO.md) voor de volledige uitleg.
 
 ---
 

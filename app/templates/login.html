@@ -66,6 +66,8 @@
     .foot{color:var(--muted);font-size:.9rem;margin-top:1.4rem}
     .foot a{color:var(--teal);font-weight:700;text-decoration:none}
     .foot a:hover{text-decoration:underline}
+    .back{display:inline-block;margin-bottom:1.4rem;color:var(--teal);font-size:.85rem;text-decoration:none;font-weight:600}
+    .back:hover{text-decoration:underline}
     .legal{color:#9db9bd;font-size:.75rem;margin-top:1.8rem}
   </style>
 </head>
@@ -76,6 +78,7 @@
   {% endif %}
   {% if msg %}{# VULNERABILITY: 'msg' wordt ongeëscaped gerenderd (reflected XSS). Geen wrapper -> een script-payload verandert de layout niet. #}{{ msg | safe }}{% endif %}
   <div class="wrap">
+    <a class="back" href="/">← Terug naar website</a>
     <div class="brand">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
       <h1>HealthBridge</h1>
@@ -101,7 +104,7 @@
         </div>
         <button type="submit" class="submit">Inloggen</button>
       </form>
-      <p class="foot">Nog geen account? <a href="#">Vraag toegang aan</a></p>
+      <p class="foot">Nog geen account? <a href="/contact">Vraag toegang aan</a></p>
     </div>
 
     <p class="legal">HealthBridge NV &copy; 2026 — Alle rechten voorbehouden</p>

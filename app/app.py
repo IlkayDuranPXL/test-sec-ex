@@ -1,5 +1,7 @@
 from flask import Flask, request, render_template, session, redirect
 from datetime import datetime
+import hashlib
+import subprocess
 import os
 import sqlite3
 
@@ -13,9 +15,10 @@ except ImportError:
     AZURE_AVAILABLE = False
 
 app = Flask(__name__)
-# VULNERABILITY: zwakke, hardcoded session secret (OWASP A02)
+# VULNERABILITY: zwakke, hardcoded session secret (OWASP A02 / CWE-798).
+# Maakt session forgery mogelijk: wie dit secret kent, kan geldige cookies maken.
 app.secret_key = 'healthbridge2024'
-# VULNERABILITY: session-cookie zonder HttpOnly -> leesbaar via JavaScript (OWASP A05).
+# VULNERABILITY: session-cookie zonder HttpOnly -> leesbaar via JavaScript (OWASP A05 / CWE-1004).
 # Hierdoor kan een XSS-payload document.cookie uitlezen en de sessie exfiltreren.
 app.config['SESSION_COOKIE_HTTPONLY'] = False
 
@@ -38,19 +41,30 @@ init_db()
 
 
 def get_connection():
-    """
-    Azure: haalt connection string op via Managed Identity + Key Vault (T1552.005).
-    Lokaal: gebruikt SQLite als fallback.
-    """
+    """Azure: connection string via Managed Identity + Key Vault. Lokaal: SQLite."""
     if KEYVAULT_URL and AZURE_AVAILABLE:
         credential = ManagedIdentityCredential(client_id=AZURE_CLIENT_ID)
         kv_client   = SecretClient(vault_url=KEYVAULT_URL, credential=credential)
         conn_string = kv_client.get_secret('sql-connection-string').value
         return pyodbc.connect(conn_string), 'mssql'
-    # Lokale fallback
     conn = sqlite3.connect(LOCAL_DB)
     conn.row_factory = sqlite3.Row
     return conn, 'sqlite'
+
+
+def _query_all(sql, params=()):
+    """Veilige leesquery (geparametriseerd)."""
+    conn, _ = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(sql, params)
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
+
+
+def _scalar(sql, params=()):
+    rows = _query_all(sql, params)
+    return rows[0][0] if rows else 0
 
 
 def get_setting(key, default=''):
@@ -73,63 +87,88 @@ def set_setting(key, value):
     conn.close()
 
 
-# --- Routes ---
+# ===========================================================================
+#  Publieke website
+# ===========================================================================
 
 @app.route('/')
-def index():
-    # Geldige sessie -> direct naar het dashboard; anders de loginpagina tonen.
+def home():
+    return render_template('home.html', user=session.get('user'))
+
+
+@app.route('/over-ons')
+def about():
+    return render_template('over-ons.html', user=session.get('user'))
+
+
+@app.route('/onze-team')
+def team():
+    members = [
+        ('Dr. An Peeters', 'Medisch directeur · Cardiologie', 'AP'),
+        ('Dr. Koen Vermeulen', 'Hoofd Chirurgie', 'KV'),
+        ('Dr. Laura Laurent', 'Neurologie & Pediatrie', 'LL'),
+        ('Sofie Janssen', 'Hoofdverpleegkundige', 'SJ'),
+        ('Mehmet Demir', 'IT & Security Officer', 'MD'),
+        ('Emma Willems', 'Patiëntenonthaal', 'EW'),
+    ]
+    return render_template('onze-team.html', user=session.get('user'), members=members)
+
+
+@app.route('/contact', methods=['GET', 'POST'])
+def contact():
+    sent = request.method == 'POST'
+    return render_template('contact.html', user=session.get('user'), sent=sent)
+
+
+# ===========================================================================
+#  Authenticatie
+# ===========================================================================
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
     if 'user' in session:
         return redirect('/dashboard')
-    # VULNERABILITY: de 'msg'-parameter wordt ongeëscaped teruggegeven (reflected XSS,
-    # OWASP A03 / CWE-79). Een aanvaller kan een geprepareerde link sturen.
-    return render_template('index.html',
+
+    error = None
+    if request.method == 'POST':
+        username = request.form.get('username', '')
+        password = request.form.get('password', '')
+        # FIX: geparametriseerde query — geen SQL injection.
+        # Wachtwoorden zijn opgeslagen als (ongezouten) MD5-hash.
+        pw_hash = hashlib.md5(password.encode()).hexdigest()
+        conn, _ = get_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM users WHERE username = ? AND password = ?",
+            (username, pw_hash)
+        )
+        user = cursor.fetchone()
+        conn.close()
+        if user:
+            session['user'] = username
+            return redirect('/dashboard')
+        error = 'Ongeldige gebruikersnaam of wachtwoord.'
+
+    # VULNERABILITY: 'msg' wordt ongeëscaped teruggegeven (reflected XSS, OWASP A03 / CWE-79).
+    return render_template('login.html', error=error,
                            msg=request.args.get('msg', ''),
                            announcement=get_setting('announcement'))
 
 
-@app.route('/login', methods=['POST'])
-def login():
-    username = request.form.get('username', '')
-    password = request.form.get('password', '')
-
-    conn, db_type = get_connection()
-    cursor = conn.cursor()
-
-    # FIX: geparametriseerde query — geen SQL injection meer (OWASP A03 verholpen)
-    cursor.execute(
-        "SELECT * FROM users WHERE username = ? AND password = ?",
-        (username, password)
-    )
-    user = cursor.fetchone()
-    conn.close()
-
-    if user:
-        session['user'] = username
-        return redirect('/dashboard')
-    return render_template('index.html', error='Ongeldige gebruikersnaam of wachtwoord.',
-                           msg=request.args.get('msg', ''),
-                           announcement=get_setting('announcement'))
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect('/')
 
 
-def _query_all(sql, params=()):
-    """Veilige leesquery (geparametriseerd) voor dashboard/detail-weergaven."""
-    conn, _ = get_connection()
-    cursor = conn.cursor()
-    cursor.execute(sql, params)
-    rows = cursor.fetchall()
-    conn.close()
-    return rows
-
-
-def _scalar(sql, params=()):
-    rows = _query_all(sql, params)
-    return rows[0][0] if rows else 0
-
+# ===========================================================================
+#  Afgeschermd portaal
+# ===========================================================================
 
 @app.route('/dashboard')
 def dashboard():
     if 'user' not in session:
-        return redirect('/')
+        return redirect('/login')
 
     stats = {
         'patients':     _scalar("SELECT COUNT(*) FROM patients"),
@@ -154,7 +193,7 @@ def dashboard():
 @app.route('/patient/<pid>')
 def patient_detail(pid):
     if 'user' not in session:
-        return redirect('/')
+        return redirect('/login')
 
     patient = _query_all(
         "SELECT patient_id, first_name, last_name, date_of_birth, diagnosis, doctor, "
@@ -179,7 +218,7 @@ def patient_detail(pid):
 @app.route('/appointments')
 def appointments():
     if 'user' not in session:
-        return redirect('/')
+        return redirect('/login')
     rows = _query_all(
         "SELECT a.appt_date, a.appt_time, a.patient_id, p.first_name, p.last_name, "
         "a.department, a.doctor, a.reason, a.status "
@@ -192,49 +231,33 @@ def appointments():
 @app.route('/search')
 def search():
     if 'user' not in session:
-        return redirect('/')
-
-    name    = request.args.get('name', '')
+        return redirect('/login')
+    name = request.args.get('name', '')
     results = []
-    error   = None
-
     if name:
-        try:
-            conn, db_type = get_connection()
-            cursor = conn.cursor()
-
-            # FIX: geparametriseerde query — geen SQL injection meer (OWASP A03 verholpen)
-            cursor.execute(
-                "SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
-                "FROM patients WHERE last_name = ?",
-                (name,)
-            )
-            results = cursor.fetchall()
-            conn.close()
-        except Exception:
-            # Generieke foutafhandeling — geen interne details meer lekken
-            error = 'Er ging iets mis bij het zoeken.'
-
-    return render_template('search.html', results=results, name=name, error=error)
+        # FIX: geparametriseerde query — geen SQL injection.
+        results = _query_all(
+            "SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
+            "FROM patients WHERE last_name = ?", (name,)
+        )
+    return render_template('search.html', results=results, name=name, error=None,
+                           user=session['user'])
 
 
 @app.route('/notes', methods=['GET', 'POST'])
 def notes():
     if 'user' not in session:
-        return redirect('/')
-
+        return redirect('/login')
     conn, _ = get_connection()
     cursor = conn.cursor()
     if request.method == 'POST':
-        content = request.form.get('content', '')
-        # VULNERABILITY: gebruikersinvoer wordt onbewerkt opgeslagen (stored XSS).
-        # In combinatie met | safe in de template wordt dit als HTML/JS uitgevoerd.
+        # VULNERABILITY: invoer wordt onbewerkt opgeslagen (stored XSS, OWASP A03 / CWE-79).
         cursor.execute(
             "INSERT INTO notes (author, content, created) VALUES (?, ?, ?)",
-            (session['user'], content, datetime.now().strftime('%Y-%m-%d %H:%M'))
+            (session['user'], request.form.get('content', ''),
+             datetime.now().strftime('%Y-%m-%d %H:%M'))
         )
         conn.commit()
-
     cursor.execute("SELECT author, content, created FROM notes ORDER BY id DESC")
     rows = cursor.fetchall()
     conn.close()
@@ -244,24 +267,38 @@ def notes():
 @app.route('/announcement', methods=['GET', 'POST'])
 def announcement():
     if 'user' not in session:
-        return redirect('/')
+        return redirect('/login')
     if request.method == 'POST':
-        # VULNERABILITY: mededeling wordt onbewerkt opgeslagen en site-breed
-        # ongeëscaped getoond (stored XSS op login- én dashboardpagina, OWASP A03).
+        # VULNERABILITY: mededeling wordt onbewerkt opgeslagen en site-breed ongeëscaped
+        # getoond (stored XSS op login- én dashboardpagina, OWASP A03 / CWE-79).
         set_setting('announcement', request.form.get('message', ''))
     return render_template('announcement.html', current=get_setting('announcement'),
                            user=session['user'])
 
 
-@app.route('/logout')
-def logout():
-    session.clear()
-    return redirect('/')
+@app.route('/diagnostics', methods=['GET', 'POST'])
+def diagnostics():
+    if 'user' not in session:
+        return redirect('/login')
+    output = None
+    host = ''
+    if request.method == 'POST':
+        host = request.form.get('host', '')
+        # VULNERABILITY: command injection (OWASP A03 / CWE-78 / T1059).
+        # Gebruikersinvoer wordt rechtstreeks in een shell-commando geplakt.
+        try:
+            output = subprocess.check_output(
+                "getent hosts " + host, shell=True,
+                stderr=subprocess.STDOUT, timeout=10
+            ).decode(errors='replace')
+        except subprocess.CalledProcessError as e:
+            output = e.output.decode(errors='replace') if e.output else str(e)
+        except Exception as e:
+            output = str(e)
+    return render_template('diagnostics.html', output=output, host=host, user=session['user'])
 
 
 # VULNERABILITY: exposed debug endpoint lekt Managed Identity token (T1552.005)
-# Een aanvaller die dit endpoint ontdekt via directory enumeration krijgt gratis een
-# access token voor Key Vault — zonder wachtwoord, alleen door de URL op te vragen.
 @app.route('/debug/token')
 def debug_token():
     import urllib.request, json

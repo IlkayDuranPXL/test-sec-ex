@@ -40,3 +40,6 @@ __pycache__/
 # Tool-artefacten
 red-team/tools/report.json
 red-team/tools/*.log
+users_dump.txt
+red-team/scanning/*-report.html
+red-team/scanning/*.json

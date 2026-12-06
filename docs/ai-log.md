@@ -126,6 +126,60 @@ Dit document registreert alle relevante interacties met AI-tools tijdens het pro
 
 ---
 
+### 13 — Scenario-pivot: SQL injection vervangen door XSS/MitM
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Verwijder SQL injection volledig en focus het scenario op een session-cookie-diefstal (MitM op de applicatie-laag) via XSS.  
+**AI-output:** `login()` en `search()` omgezet naar geparametriseerde queries; reflected XSS op de loginpagina (`msg`), stored XSS in `/notes` en de site-brede `/announcement`-banner, en `SESSION_COOKIE_HTTPONLY=False` als bewuste kwetsbaarheden behouden. Alle documentatie (threat model, CTI, remediatie, demo-gids, KQL-regel 09, IR-playbook) herschreven rond XSS/command injection.  
+**Teamreview:** Geverifieerd dat de login-bypass niet meer werkt en dat de layout van de loginpagina byte-identiek blijft met en zonder payload. Redirects gecontroleerd (`/login` ↔ `/dashboard`).  
+**Oordeel:** Coherent scenario; app en documentatie sluiten op elkaar aan.
+
+---
+
+### 14 — XSS session capture (applicatie-laag MitM)
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Bouw een Python-tool die wacht tot een echt slachtoffer inlogt, de session-cookie opvangt via de XSS en de sessie automatisch overneemt.  
+**AI-output:** `red-team/tools/live_capture.py` (in-process cookie-catcher + geprepareerde login-link, vectoren reflected/banner/notes), `cookie_catcher.py`, `mitm_demo.py`, `session_demo.py` (session forgery via het hardcoded secret) en `MITM_DEMO.md`.  
+**Teamreview:** De payload exfiltreert uitsluitend `document.cookie` — **geen** wachtwoorden (bewuste scope-beperking). End-to-end getest tegen de Docker-container: cookie opgevangen en sessie overgenomen.  
+**Oordeel:** Werkt reproduceerbaar; verbindt de app-laag met de cloud-AiTM-TTP (T1539).
+
+---
+
+### 15 — Command injection → credential dump → MD5-cracking
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Voeg een tweede kwetsbaarheid toe: command execution vanuit het ingelogde dashboard, en een tool die de (gehashte) gebruikers dumpt en de hashes kraakt.  
+**AI-output:** `/diagnostics`-route met command injection (`subprocess(..., shell=True)`); wachtwoorden opgeslagen als ongezouten MD5 in `init_db.sql`; `cmd_exploit.py` (RCE → dump users-tabel) en `hash_cracker.py` (woordenlijst-aanval, gelijkwaardig met `hashcat -m 0`) + `wordlist.txt`.  
+**Teamreview:** End-to-end getest: 7/7 MD5-hashes gekraakt. Werkt zowel met geldige credentials als met de in stap 14 buitgemaakte cookie (zonder wachtwoord).  
+**Oordeel:** Volledige kill-chain app-laag: XSS → sessieovername → RCE → credential dump → crack.
+
+---
+
+### 16 — Modernisering en uitbouw tot volledige website
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Maak van de one-page-app een echte HealthBridge-website met publieke pagina's en een professioneel portaal voor de demo.  
+**AI-output:** Publieke pagina's `home`, `over-ons`, `onze-team`, `contact` + aparte `login`-pagina en een uitgebreid portaal (dashboard, patiënten, afspraken, berichten, mededeling, systeemdiagnose) in een consistente teal-huisstijl; uitgebreide neppatiënt-, afspraak- en rapportdata.  
+**Teamreview:** Alle routes getest via de Flask-testclient en in Docker (poort 8080).  
+**Oordeel:** Demo-klare, geloofwaardige zorgwebsite.
+
+---
+
+### 17 — Vulnerability scanning (OWASP ZAP + runbook)
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Voer een kwetsbaarheidsscan uit op de app en documenteer de stappen zodat we de bevinding gebruiken in de aanval.  
+**AI-output:** `red-team/scanning/README.md` met een getest ZAP-runbook; ZAP-rapport toont *Cross Site Scripting (Reflected)* (WARN) en *SQL Injection* (PASS — verholpen).  
+**Teamreview:** Scan uitgevoerd; de reflected XSS-bevinding gebruikt als startpunt voor `live_capture.py`.  
+**Oordeel:** Sluit de DevSecOps-cirkel: scan → bevinding → exploit.
+
+---
+
+### 18 — Eindrapport, schema's en ISO 27001-mapping
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Stel het eindrapport, de infrastructuur-/architectuurschema's en een ISO 27001-mapping op.  
+**AI-output:** `docs/rapport/eindrapport.md`, `docs/schemas/README.md` (Mermaid-schema's) en `docs/iso27001-mapping.md`.  
+**Teamreview:** Inhoud afgestemd op het definitieve XSS/MitM-scenario; schema's gecontroleerd op juistheid.  
+**Oordeel:** Dekt de rubriekonderdelen rapport (10%) en documentatie (25%).
+
+---
+
 ## Reflectie op AI-gebruik
 
 **Wat AI goed deed:**
@@ -135,7 +189,7 @@ Dit document registreert alle relevante interacties met AI-tools tijdens het pro
 
 **Waar het team zelf ingegrepen heeft:**
 - Azure-deployment fouten oplossen (regio, quota, permissions) — iteratief proces
-- Security-relevante keuzes valideren (CVSS-scores, SQL injection verificeren)
+- Security-relevante keuzes valideren (CVSS-scores, XSS/command-injection verificeren)
 - Realistische labscope bepalen (welke aanvallen haalbaar zijn vs. te complex)
 
 **Beperkingen:**

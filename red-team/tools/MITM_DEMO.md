@@ -22,8 +22,8 @@ inloggende gebruiker buitmaakt en daarmee diens account overneemt.
 
 | # | Kwetsbaarheid | Locatie | OWASP / CWE |
 |---|---------------|---------|-------------|
-| 0 | **Reflected XSS** — de `msg`-parameter op de loginpagina wordt ongeëscaped teruggegeven (door ZAP gevonden) | `app.py` (`/`) + `index.html` | A03 / CWE-79 |
-| 1a | **Stored XSS (banner)** — `/announcement` slaat een site-brede mededeling onbewerkt op en rendert die met `\| safe` op de **login- én dashboardpagina** | `app.py` (`/announcement`) + `index.html`/`dashboard.html` | A03 / CWE-79 |
+| 0 | **Reflected XSS** — de `msg`-parameter op de loginpagina wordt ongeëscaped teruggegeven (door ZAP gevonden) | `app.py` (`/login`) + `login.html` | A03 / CWE-79 |
+| 1a | **Stored XSS (banner)** — `/announcement` slaat een site-brede mededeling onbewerkt op en rendert die met `\| safe` op de **login- én dashboardpagina** | `app.py` (`/announcement`) + `login.html`/`dashboard.html` | A03 / CWE-79 |
 | 1b | **Stored XSS (notes)** — `/notes` slaat invoer onbewerkt op en rendert met `\| safe` | `app.py` (`/notes`) + `templates/notes.html` | A03 / CWE-79 |
 | 2 | **Session-cookie zonder HttpOnly** — leesbaar via `document.cookie` | `app.py` (`SESSION_COOKIE_HTTPONLY = False`) | A05 / CWE-1004 |
 
@@ -104,7 +104,7 @@ python live_capture.py --url http://localhost:8080 --vector notes
 ```
 
 **Reflected (de scan-bevinding):** het script print een link als
-`http://localhost:8080/?msg=<payload>`. Stuur die naar het slachtoffer; wanneer
+`http://localhost:8080/login?msg=<payload>`. Stuur die naar het slachtoffer; wanneer
 het in dat venster **inlogt**, onderschept de payload het inloggen, stuurt de
 session-cookie naar de catcher (alleen de cookie, niet het wachtwoord) en de
 aanvaller is binnen.
@@ -154,12 +154,46 @@ Opties: `--catcher-host <ip>` als het slachtoffer op een andere machine zit,
 
 ---
 
+## Vervolg: van sessie naar volledige credential-dump
+
+Met de buitgemaakte sessie (of geldige creds) zet de aanval zich voort op de
+app-laag — zonder de cloud te raken:
+
+```bash
+# 2. Command injection op /diagnostics -> RCE -> dump users-tabel -> kraak MD5
+python cmd_exploit.py --url http://localhost:8080 --cookie <buitgemaakte_session> --crack wordlist.txt
+#    of met geldige creds:
+python cmd_exploit.py --url http://localhost:8080 --login admin:admin123 --crack wordlist.txt
+
+# los kraken van een eerder gedumpt bestand (gelijk aan: hashcat -m 0)
+python hash_cracker.py users_dump.txt wordlist.txt
+```
+
+`/diagnostics` plakt gebruikersinvoer in een shell (`CWE-78`). We injecteren een
+tweede commando dat de `users`-tabel uitleest; de wachtwoorden staan als
+**ongezouten MD5** (`CWE-916`) en worden met de woordenlijst gekraakt
+(7/7 accounts). MITRE: **T1059** (Command & Scripting Interpreter),
+**T1110.002** (Password Cracking).
+
+### Extra: session forgery via het hardcoded secret
+
+```bash
+python session_demo.py --secret healthbridge2024 --user admin --url http://localhost:8080
+```
+Omdat `secret_key` hardcoded is (`CWE-798`), kan een geldige admin-cookie worden
+gesigneerd **zonder** eerst een sessie te stelen.
+
+---
+
 ## Remediatie
 
 | Kwetsbaarheid | Fix |
 |---------------|-----|
 | Session-cookie leesbaar door JS | `app.config['SESSION_COOKIE_HTTPONLY'] = True` (+ `SECURE` en `SAMESITE='Lax'`) |
-| Stored XSS | Invoer escapen — verwijder `\| safe`; Jinja autoescaping aan laten |
+| Reflected & stored XSS | Invoer escapen — verwijder `\| safe`; Jinja autoescaping aan laten |
+| Command injection | Geen shell: `subprocess.run([...])` met argumentlijst + input-allowlist |
+| Zwakke wachtwoord-hashing | bcrypt/Argon2 met per-gebruiker salt i.p.v. ongezouten MD5 |
+| Hardcoded secret | `secret_key` uit Key Vault / env var, nooit in code |
 | Cookie over HTTP | `SESSION_COOKIE_SECURE = True` + HTTPS afdwingen (App Service `httpsOnly`) |
 | Verdediging in de diepte | Content-Security-Policy-header die inline scripts blokkeert |
 

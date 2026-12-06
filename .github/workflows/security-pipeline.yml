@@ -33,13 +33,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Semgrep — detecteer SQL injection en andere kwetsbaarheden
+      - name: Semgrep — detecteer command injection, XSS en hardcoded secrets
         run: |
           pip install semgrep
           semgrep scan --config=.semgrep-rules.yml --error app/
         # Verwachte bevindingen:
-        #   CWE-89 (SQL Injection) in login() en search() — OWASP A03
+        #   CWE-78  (Command injection) in /diagnostics (subprocess shell=True) — OWASP A03
         #   CWE-798 (Hardcoded secret) in app.secret_key — OWASP A02
+        #   CWE-1004 (Cookie zonder HttpOnly) in app.config — OWASP A05
+        #   CWE-79  (XSS via '| safe') in de templates — OWASP A03
 
   # ─── 3. SCA + container scan (Trivy) ──────────────────────────────────────
   container-scan:
@@ -86,7 +88,7 @@ jobs:
         with:
           target: http://localhost:5000
           fail_action: true
-          # ZAP vindt SQL injection via actieve scan — OWASP A03
+          # ZAP vindt de reflected XSS op /login via actieve scan — OWASP A03
           # Resultaat: ZAP-rapport als artifact
 
       - name: Upload ZAP rapport

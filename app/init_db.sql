@@ -57,15 +57,16 @@ CREATE TABLE IF NOT EXISTS settings (
     value TEXT
 );
 
--- Testgebruikers (wachtwoord in plaintext — OWASP A02 vulnerability)
+-- Testgebruikers — wachtwoorden als ONGEZOUTEN MD5-hash opgeslagen.
+-- VULNERABILITY: MD5 zonder salt is snel te kraken met een woordenlijst (OWASP A02 / CWE-916).
 INSERT OR IGNORE INTO users (username, password, role) VALUES
-    ('admin',        'admin123',      'admin'),
-    ('dr.peeters',   'Peeters!456',   'doctor'),
-    ('dr.vermeulen', 'Vermeulen#789', 'doctor'),
-    ('dr.laurent',   'Laurent@2024',  'doctor'),
-    ('nurse01',      'nurse2024',     'nurse'),
-    ('nurse02',      'Verpleg!23',    'nurse'),
-    ('receptie',     'balie2024',     'user');
+    ('admin',        '0192023a7bbd73250516f069df18b500', 'admin'),
+    ('dr.peeters',   'c7458a2fd443feb6f0d66cdebd15412b', 'doctor'),
+    ('dr.vermeulen', 'ee66f262398905c3920a95b99a486734', 'doctor'),
+    ('dr.laurent',   '96ea83c16d69db9ba5a14eb2a8cd515e', 'doctor'),
+    ('nurse01',      '012c9996efc69485eb74147e6563ab6b', 'nurse'),
+    ('nurse02',      '99a22f1968e09b2257b4b7441ea01281', 'nurse'),
+    ('receptie',     '4eabd4c37d8aa2c5dcb4d9495bb20f7e', 'user');
 
 -- Neppatiënten
 INSERT OR IGNORE INTO patients
