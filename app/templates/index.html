@@ -5,38 +5,108 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HealthBridge — Inloggen</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .card { background: white; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.1); padding: 2.5rem; width: 100%; max-width: 400px; }
-    .logo { text-align: center; margin-bottom: 2rem; }
-    .logo h1 { color: #0078d4; font-size: 1.8rem; }
-    .logo p { color: #666; font-size: .85rem; }
-    label { display: block; font-size: .85rem; font-weight: 600; color: #333; margin-bottom: .3rem; }
-    input { width: 100%; padding: .6rem .8rem; border: 1px solid #ccc; border-radius: 4px; font-size: .95rem; margin-bottom: 1rem; }
-    input:focus { outline: none; border-color: #0078d4; }
-    button { width: 100%; padding: .75rem; background: #0078d4; color: white; border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; }
-    button:hover { background: #005fa3; }
-    .error { background: #fde8e8; color: #c0392b; border-radius: 4px; padding: .6rem .8rem; margin-bottom: 1rem; font-size: .85rem; }
-    .footer { text-align: center; margin-top: 1.5rem; font-size: .75rem; color: #999; }
+    :root{
+      --teal:#0e7c86; --teal-dark:#0b5d66; --teal-700:#0a4f57;
+      --ink:#0f2a30; --muted:#5b7b80; --line:#d6e4e6;
+      --bg1:#eaf4f5; --bg2:#dcecee; --card:#f4fafb;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+      min-height:100vh;display:flex;align-items:center;justify-content:center;
+      color:var(--ink);
+      background:radial-gradient(1200px 600px at 50% -10%, #ffffff 0%, var(--bg1) 45%, var(--bg2) 100%);
+      padding:1.5rem;
+    }
+    .wrap{width:100%;max-width:440px;text-align:center}
+    .brand{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-bottom:.4rem}
+    .brand svg{width:34px;height:34px;color:var(--teal)}
+    .brand h1{font-size:2rem;font-weight:800;color:var(--teal);letter-spacing:-.5px}
+    .tagline{color:var(--muted);font-size:.95rem;margin-bottom:2.2rem}
+    .card{
+      background:var(--card);
+      border:1px solid rgba(255,255,255,.7);
+      border-radius:20px;padding:2.4rem 2.2rem;
+      box-shadow:0 20px 50px -20px rgba(11,93,102,.35), 0 2px 8px rgba(11,93,102,.06);
+      backdrop-filter:blur(6px);
+    }
+    .card h2{font-size:1.5rem;font-weight:800;margin-bottom:1.6rem}
+    .field{position:relative;margin-bottom:1.1rem}
+    .field .ic{
+      position:absolute;left:1rem;top:50%;transform:translateY(-50%);
+      width:18px;height:18px;color:#9db9bd;pointer-events:none;
+    }
+    .field input{
+      width:100%;padding:.95rem 1rem .95rem 2.9rem;
+      border:1px solid var(--line);border-radius:12px;
+      font-size:.98rem;background:#fff;color:var(--ink);
+      transition:border-color .15s, box-shadow .15s;
+    }
+    .field input::placeholder{color:#9db9bd}
+    .field input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 4px rgba(14,124,134,.12)}
+    .toggle{
+      position:absolute;right:.85rem;top:50%;transform:translateY(-50%);
+      background:none;border:none;cursor:pointer;color:#9db9bd;padding:.25rem;display:flex;
+    }
+    .toggle:hover{color:var(--teal)}
+    .toggle svg{width:20px;height:20px}
+    button.submit{
+      width:100%;padding:.95rem;margin-top:.4rem;
+      background:var(--teal);color:#fff;border:none;border-radius:12px;
+      font-size:1.02rem;font-weight:700;cursor:pointer;
+      transition:background .15s, transform .05s, box-shadow .15s;
+      box-shadow:0 8px 20px -8px rgba(14,124,134,.6);
+    }
+    button.submit:hover{background:var(--teal-dark)}
+    button.submit:active{transform:translateY(1px)}
+    .error{
+      background:#fdecec;color:#b4322b;border:1px solid #f6cbc8;
+      border-radius:12px;padding:.8rem 1rem;margin-bottom:1.2rem;font-size:.88rem;text-align:left;
+    }
+    .foot{color:var(--muted);font-size:.9rem;margin-top:1.4rem}
+    .foot a{color:var(--teal);font-weight:700;text-decoration:none}
+    .foot a:hover{text-decoration:underline}
+    .legal{color:#9db9bd;font-size:.75rem;margin-top:1.8rem}
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="logo">
-      <h1>&#9829; HealthBridge</h1>
-      <p>Veilig patiëntenportaal</p>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      <h1>HealthBridge</h1>
     </div>
-    {% if error %}
-    <div class="error">{{ error }}</div>
-    {% endif %}
-    <form method="POST" action="/login">
-      <label for="username">Gebruikersnaam</label>
-      <input type="text" id="username" name="username" placeholder="gebruikersnaam" required autofocus>
-      <label for="password">Wachtwoord</label>
-      <input type="password" id="password" name="password" placeholder="••••••••" required>
-      <button type="submit">Inloggen</button>
-    </form>
-    <div class="footer">HealthBridge NV &copy; 2024 — Alle rechten voorbehouden</div>
+    <p class="tagline">Beveiligd patiëntenportaal — meld je aan om verder te gaan</p>
+
+    <div class="card">
+      <h2>Welkom terug</h2>
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+      <form method="POST" action="/login" autocomplete="off">
+        <div class="field">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <input type="text" id="username" name="username" placeholder="Gebruikersnaam" required autofocus>
+        </div>
+        <div class="field">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input type="password" id="password" name="password" placeholder="Wachtwoord" required>
+          <button type="button" class="toggle" aria-label="Wachtwoord tonen" onclick="togglePw(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <button type="submit" class="submit">Inloggen</button>
+      </form>
+      <p class="foot">Nog geen account? <a href="#">Vraag toegang aan</a></p>
+    </div>
+
+    <p class="legal">HealthBridge NV &copy; 2026 — Alle rechten voorbehouden</p>
   </div>
+
+  <script>
+    function togglePw(btn){
+      var inp=document.getElementById('password');
+      inp.type = inp.type==='password' ? 'text' : 'password';
+    }
+  </script>
 </body>
 </html>

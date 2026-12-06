@@ -5,35 +5,74 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HealthBridge — Patiënt zoeken</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; }
-    nav { background: #0078d4; color: white; padding: .9rem 2rem; display: flex; justify-content: space-between; align-items: center; }
-    nav h1 { font-size: 1.2rem; }
-    nav a { color: white; text-decoration: none; font-size: .9rem; }
-    nav a:hover { text-decoration: underline; }
-    .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
-    .search-box { background: white; border-radius: 8px; padding: 1.5rem 2rem; margin-bottom: 1.5rem; box-shadow: 0 1px 6px rgba(0,0,0,.08); display: flex; gap: 1rem; align-items: flex-end; }
-    .search-box label { font-size: .85rem; font-weight: 600; display: block; margin-bottom: .3rem; }
-    .search-box input { padding: .6rem .8rem; border: 1px solid #ccc; border-radius: 4px; font-size: .95rem; min-width: 220px; }
-    .search-box button { padding: .65rem 1.5rem; background: #0078d4; color: white; border: none; border-radius: 4px; cursor: pointer; }
-    .search-box button:hover { background: #005fa3; }
-    table { width: 100%; background: white; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.08); border-collapse: collapse; overflow: hidden; }
-    th { background: #0078d4; color: white; padding: .75rem 1rem; text-align: left; font-size: .85rem; }
-    td { padding: .7rem 1rem; border-bottom: 1px solid #eee; font-size: .9rem; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f5f9ff; }
-    .no-results { background: white; border-radius: 8px; padding: 2rem; text-align: center; color: #666; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
-    .error { background: #fde8e8; color: #c0392b; border-radius: 4px; padding: .8rem 1rem; margin-bottom: 1rem; font-size: .85rem; font-family: monospace; white-space: pre-wrap; }
+    :root{
+      --teal:#0e7c86; --teal-dark:#0b5d66; --ink:#0f2a30; --muted:#5b7b80;
+      --line:#e2eef0; --bg:#eef6f7; --card:#ffffff;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+    .topbar{
+      background:linear-gradient(90deg,var(--teal-dark),var(--teal));color:#fff;
+      padding:.9rem 2rem;display:flex;justify-content:space-between;align-items:center;
+      box-shadow:0 2px 12px rgba(11,93,102,.25);
+    }
+    .topbar .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.15rem}
+    .topbar .brand svg{width:22px;height:22px}
+    .topbar .nav{display:flex;gap:1.2rem;font-size:.9rem}
+    .topbar a{color:#fff;text-decoration:none;font-weight:600;opacity:.95}
+    .topbar a:hover{opacity:1;text-decoration:underline}
+    .container{max-width:1040px;margin:2rem auto;padding:0 1.25rem}
+    .page-title{font-size:1.4rem;font-weight:800;margin-bottom:1.2rem}
+    .search-box{
+      background:var(--card);border:1px solid var(--line);border-radius:16px;
+      padding:1.4rem 1.6rem;margin-bottom:1.5rem;display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap;
+      box-shadow:0 10px 30px -20px rgba(11,93,102,.35);
+    }
+    .search-box label{font-size:.85rem;font-weight:700;display:block;margin-bottom:.4rem}
+    .field{position:relative;flex:1;min-width:240px}
+    .field .ic{position:absolute;left:.95rem;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#9db9bd}
+    .field input{
+      width:100%;padding:.8rem 1rem .8rem 2.8rem;border:1px solid var(--line);border-radius:12px;font-size:.95rem;background:#fff;
+    }
+    .field input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 4px rgba(14,124,134,.12)}
+    .search-box button{
+      padding:.8rem 1.6rem;background:var(--teal);color:#fff;border:none;border-radius:12px;cursor:pointer;font-weight:700;
+      box-shadow:0 8px 20px -8px rgba(14,124,134,.6);
+    }
+    .search-box button:hover{background:var(--teal-dark)}
+    .result-head{display:flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.9rem;margin:0 .2rem 1rem}
+    .table-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px -20px rgba(11,93,102,.35)}
+    table{width:100%;border-collapse:collapse}
+    th{background:#f1f8f9;color:var(--teal-dark);padding:.85rem 1.1rem;text-align:left;font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line)}
+    td{padding:.85rem 1.1rem;border-bottom:1px solid #eef5f6;font-size:.92rem}
+    tr:last-child td{border-bottom:none}
+    tbody tr:hover td{background:#f5fbfb}
+    .pid{font-family:'Consolas',monospace;color:var(--teal-dark);font-weight:600}
+    .no-results{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2.5rem;text-align:center;color:var(--muted);box-shadow:0 10px 30px -20px rgba(11,93,102,.35)}
+    .error{
+      background:#fdecec;color:#b4322b;border:1px solid #f6cbc8;border-radius:12px;
+      padding:.9rem 1.1rem;margin-bottom:1.2rem;font-size:.85rem;font-family:'Consolas',monospace;white-space:pre-wrap;
+    }
   </style>
 </head>
 <body>
-  <nav>
-    <h1>&#9829; HealthBridge</h1>
-    <div><a href="/dashboard">Dashboard</a> &nbsp;|&nbsp; <a href="/logout">Uitloggen</a></div>
-  </nav>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      HealthBridge
+    </div>
+    <div class="nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/logout">Uitloggen</a>
+    </div>
+  </div>
+
   <div class="container">
+    <h2 class="page-title">Patiënt zoeken</h2>
+
     <form method="GET" action="/search" class="search-box">
-      <div>
+      <div class="field">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <label for="name">Zoeken op familienaam</label>
         <input type="text" id="name" name="name" value="{{ name }}" placeholder="bv. Janssen" autofocus>
       </div>
@@ -46,28 +85,31 @@
     {% endif %}
 
     {% if results %}
-    <table>
-      <thead>
-        <tr>
-          <th>Patiënt-ID</th>
-          <th>Voornaam</th>
-          <th>Familienaam</th>
-          <th>Geboortedatum</th>
-          <th>Diagnose</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in results %}
-        <tr>
-          <td>{{ row[0] }}</td>
-          <td>{{ row[1] }}</td>
-          <td>{{ row[2] }}</td>
-          <td>{{ row[3] }}</td>
-          <td>{{ row[4] }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="result-head">{{ results|length }} resultaat(en) gevonden</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Patiënt-ID</th>
+            <th>Voornaam</th>
+            <th>Familienaam</th>
+            <th>Geboortedatum</th>
+            <th>Diagnose</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in results %}
+          <tr>
+            <td class="pid">{{ row[0] }}</td>
+            <td>{{ row[1] }}</td>
+            <td>{{ row[2] }}</td>
+            <td>{{ row[3] }}</td>
+            <td>{{ row[4] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% elif name %}
     <div class="no-results">Geen patiënten gevonden met familienaam "<strong>{{ name }}</strong>".</div>
     {% endif %}
