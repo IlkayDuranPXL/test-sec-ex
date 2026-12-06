@@ -36,3 +36,7 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Tool-artefacten
+red-team/tools/report.json
+red-team/tools/*.log

@@ -1,4 +1,5 @@
 from flask import Flask, request, render_template, session, redirect
+from datetime import datetime
 import os
 import sqlite3
 
@@ -14,6 +15,9 @@ except ImportError:
 app = Flask(__name__)
 # VULNERABILITY: zwakke, hardcoded session secret (OWASP A02)
 app.secret_key = 'healthbridge2024'
+# VULNERABILITY: session-cookie zonder HttpOnly -> leesbaar via JavaScript (OWASP A05).
+# Hierdoor kan een XSS-payload document.cookie uitlezen en de sessie exfiltreren.
+app.config['SESSION_COOKIE_HTTPONLY'] = False
 
 KEYVAULT_URL   = os.environ.get('KEYVAULT_URL', '')
 AZURE_CLIENT_ID = os.environ.get('AZURE_CLIENT_ID', '')
@@ -182,6 +186,29 @@ def search():
             error = str(e)
 
     return render_template('search.html', results=results, name=name, error=error)
+
+
+@app.route('/notes', methods=['GET', 'POST'])
+def notes():
+    if 'user' not in session:
+        return redirect('/')
+
+    conn, _ = get_connection()
+    cursor = conn.cursor()
+    if request.method == 'POST':
+        content = request.form.get('content', '')
+        # VULNERABILITY: gebruikersinvoer wordt onbewerkt opgeslagen (stored XSS).
+        # In combinatie met | safe in de template wordt dit als HTML/JS uitgevoerd.
+        cursor.execute(
+            "INSERT INTO notes (author, content, created) VALUES (?, ?, ?)",
+            (session['user'], content, datetime.now().strftime('%Y-%m-%d %H:%M'))
+        )
+        conn.commit()
+
+    cursor.execute("SELECT author, content, created FROM notes ORDER BY id DESC")
+    rows = cursor.fetchall()
+    conn.close()
+    return render_template('notes.html', notes=rows, user=session['user'])
 
 
 @app.route('/logout')

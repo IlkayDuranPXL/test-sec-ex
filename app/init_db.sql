@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS reports (
     summary     TEXT
 );
 
+-- Teamberichten / notities (injectiepunt voor stored XSS)
+CREATE TABLE IF NOT EXISTS notes (
+    id      INTEGER PRIMARY KEY,
+    author  TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created TEXT NOT NULL
+);
+
 -- Testgebruikers (wachtwoord in plaintext — OWASP A02 vulnerability)
 INSERT OR IGNORE INTO users (username, password, role) VALUES
     ('admin',        'admin123',      'admin'),
@@ -108,3 +116,8 @@ INSERT OR IGNORE INTO reports (id, patient_id, report_date, report_type, author,
     (8,'P-021','2026-12-03','Radiologisch verslag','dr.vermeulen','Thoraxfoto bevestigt pneumonie rechteronderkwab.'),
     (9,'P-005','2026-11-20','Chirurgisch verslag','dr.vermeulen','Repositie fractuur onderarm, gipsimmobilisatie 6 weken.'),
     (10,'P-010','2026-11-22','Operatieverslag','dr.vermeulen','Laparoscopische appendectomie zonder complicaties.');
+
+-- Teamberichten (seed)
+INSERT OR IGNORE INTO notes (id, author, content, created) VALUES
+    (1,'nurse01','Graag de dossiers van kamer K-204 vóór 12u aanvullen.','2026-12-05 08:14'),
+    (2,'dr.peeters','Overleg cardiologie verplaatst naar donderdag 14u.','2026-12-05 09:40');
