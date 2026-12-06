@@ -22,8 +22,14 @@ inloggende gebruiker buitmaakt en daarmee diens account overneemt.
 
 | # | Kwetsbaarheid | Locatie | OWASP / CWE |
 |---|---------------|---------|-------------|
-| 1 | **Stored XSS** — `/notes` slaat invoer onbewerkt op en rendert met `\| safe` | `app.py` (`/notes`) + `templates/notes.html` | A03 / CWE-79 |
+| 1a | **Stored XSS (banner)** — `/announcement` slaat een site-brede mededeling onbewerkt op en rendert die met `\| safe` op de **login- én dashboardpagina** | `app.py` (`/announcement`) + `index.html`/`dashboard.html` | A03 / CWE-79 |
+| 1b | **Stored XSS (notes)** — `/notes` slaat invoer onbewerkt op en rendert met `\| safe` | `app.py` (`/notes`) + `templates/notes.html` | A03 / CWE-79 |
 | 2 | **Session-cookie zonder HttpOnly** — leesbaar via `document.cookie` | `app.py` (`SESSION_COOKIE_HTTPONLY = False`) | A05 / CWE-1004 |
+
+> **Twee injectiepunten.** De **banner** (`/announcement`) is het sterkste voor dit
+> scenario: de payload verschijnt op de loginpagina en het dashboard, dus de
+> cookie wordt opgevangen **precies wanneer een slachtoffer inlogt**. De **notes**-
+> vector werkt wanneer het slachtoffer de berichtenpagina opent.
 
 Zonder (2) zou JavaScript de session-cookie niet kunnen lezen — HttpOnly is dus
 precies de verdediging die hier ontbreekt.
@@ -76,8 +82,16 @@ aanvaller de sessie automatisch over.
 
 ```bash
 cd red-team/tools
-python live_capture.py --url http://localhost:8080
+# Banner-vector (standaard): cookie wordt opgevangen zodra het slachtoffer inlogt
+python live_capture.py --url http://localhost:8080 --vector banner
+
+# Notes-vector: cookie wordt opgevangen wanneer het slachtoffer /notes opent
+python live_capture.py --url http://localhost:8080 --vector notes
 ```
+
+Met `--vector banner` plant het script de payload in de site-brede
+mededeling-banner. Open de app daarna in een (incognito-)venster en **log in** —
+zodra het dashboard laadt, vuurt de payload en wordt de cookie opgevangen.
 
 ```
 [1] Catcher luistert op 0.0.0.0:9000 (payload-doel: http://localhost:9000/steal)

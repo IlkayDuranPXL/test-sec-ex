@@ -61,6 +61,7 @@
       <a href="/search">Patiënten</a>
       <a href="/appointments">Afspraken</a>
       <a href="/notes">Berichten</a>
+      <a href="/announcement">Mededeling</a>
       <span class="avatar">{{ user[0]|upper }}</span>
       <span>{{ user }}</span>
       <a href="/logout">Uitloggen</a>
@@ -68,6 +69,10 @@
   </div>
 
   <div class="container">
+    {% if announcement %}
+    <!-- VULNERABILITY: mededeling wordt ongeëscaped gerenderd (stored XSS) -->
+    <div style="background:#e3f3f4;border:1px solid #bfe3e6;color:#0b5d66;border-radius:12px;padding:.8rem 1.2rem;margin-bottom:1.4rem;font-size:.9rem">{{ announcement | safe }}</div>
+    {% endif %}
     <div class="hero">
       <div>
         <h2>Welkom terug, {{ user }}</h2>

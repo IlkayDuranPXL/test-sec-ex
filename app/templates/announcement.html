@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Mededeling</title>
+  <style>
+    :root{--teal:#0e7c86;--teal-dark:#0b5d66;--ink:#0f2a30;--muted:#5b7b80;--line:#e2eef0;--bg:#eef6f7;--card:#ffffff}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+    .topbar{background:linear-gradient(90deg,var(--teal-dark),var(--teal));color:#fff;padding:.9rem 2rem;display:flex;justify-content:space-between;align-items:center}
+    .topbar .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.15rem}
+    .topbar .brand svg{width:22px;height:22px}
+    .topbar .nav{display:flex;gap:1.3rem;font-size:.9rem}
+    .topbar a{color:#fff;text-decoration:none;font-weight:600;opacity:.92}
+    .topbar a:hover,.topbar a.active{opacity:1;text-decoration:underline}
+    .container{max-width:720px;margin:2rem auto;padding:0 1.25rem}
+    .page-title{font-size:1.4rem;font-weight:800;margin-bottom:1.2rem}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.6rem 1.8rem;box-shadow:0 10px 30px -20px rgba(11,93,102,.35)}
+    label{font-size:.85rem;font-weight:700;display:block;margin-bottom:.5rem}
+    textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;font-size:.95rem;font-family:inherit;resize:vertical}
+    textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 4px rgba(14,124,134,.12)}
+    button{margin-top:.9rem;padding:.75rem 1.6rem;background:var(--teal);color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer}
+    button:hover{background:var(--teal-dark)}
+    .hint{color:var(--muted);font-size:.82rem;margin-top:.7rem}
+    .current{margin-top:1.4rem;padding:1rem 1.2rem;background:#f1f8f9;border-radius:12px;font-size:.88rem;word-break:break-all}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      HealthBridge
+    </div>
+    <div class="nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/search">Patiënten</a>
+      <a href="/appointments">Afspraken</a>
+      <a href="/notes">Berichten</a>
+      <a href="/announcement" class="active">Mededeling</a>
+      <a href="/logout">Uitloggen</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2 class="page-title">Mededeling-banner beheren</h2>
+    <div class="card">
+      <form method="POST" action="/announcement">
+        <label for="message">Site-brede mededeling (getoond op login- en dashboardpagina)</label>
+        <textarea id="message" name="message" placeholder="bv. Onderhoud gepland op zaterdag...">{{ current }}</textarea>
+        <button type="submit">Opslaan</button>
+        <p class="hint">Deze mededeling verschijnt voor alle gebruikers, ook vóór het inloggen.</p>
+      </form>
+      {% if current %}
+      <div class="current"><strong>Huidige waarde (ruw):</strong><br>{{ current }}</div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

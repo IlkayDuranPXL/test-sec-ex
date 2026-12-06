@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS notes (
     created TEXT NOT NULL
 );
 
+-- Site-brede instellingen; 'announcement' wordt ongeëscaped getoond (stored XSS)
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+
 -- Testgebruikers (wachtwoord in plaintext — OWASP A02 vulnerability)
 INSERT OR IGNORE INTO users (username, password, role) VALUES
     ('admin',        'admin123',      'admin'),

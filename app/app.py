@@ -53,11 +53,32 @@ def get_connection():
     return conn, 'sqlite'
 
 
+def get_setting(key, default=''):
+    conn, _ = get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT value FROM settings WHERE key = ?", (key,))
+        row = cursor.fetchone()
+    except Exception:
+        row = None
+    conn.close()
+    return row[0] if row else default
+
+
+def set_setting(key, value):
+    conn, _ = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, value))
+    conn.commit()
+    conn.close()
+
+
 # --- Routes ---
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    # De mededeling-banner wordt ongeëscaped getoond (stored XSS, zie /announcement)
+    return render_template('index.html', announcement=get_setting('announcement'))
 
 
 @app.route('/login', methods=['POST'])
@@ -78,7 +99,8 @@ def login():
     if user:
         session['user'] = username
         return redirect('/dashboard')
-    return render_template('index.html', error='Ongeldige gebruikersnaam of wachtwoord.')
+    return render_template('index.html', error='Ongeldige gebruikersnaam of wachtwoord.',
+                           announcement=get_setting('announcement'))
 
 
 def _query_all(sql, params=()):
@@ -117,7 +139,8 @@ def dashboard():
         "WHERE a.status = 'Gepland' ORDER BY a.appt_date, a.appt_time LIMIT 6"
     )
     return render_template('dashboard.html', user=session['user'],
-                           stats=stats, recent_patients=recent_patients, upcoming=upcoming)
+                           stats=stats, recent_patients=recent_patients, upcoming=upcoming,
+                           announcement=get_setting('announcement'))
 
 
 @app.route('/patient/<pid>')
@@ -209,6 +232,18 @@ def notes():
     rows = cursor.fetchall()
     conn.close()
     return render_template('notes.html', notes=rows, user=session['user'])
+
+
+@app.route('/announcement', methods=['GET', 'POST'])
+def announcement():
+    if 'user' not in session:
+        return redirect('/')
+    if request.method == 'POST':
+        # VULNERABILITY: mededeling wordt onbewerkt opgeslagen en site-breed
+        # ongeëscaped getoond (stored XSS op login- én dashboardpagina, OWASP A03).
+        set_setting('announcement', request.form.get('message', ''))
+    return render_template('announcement.html', current=get_setting('announcement'),
+                           user=session['user'])
 
 
 @app.route('/logout')
