@@ -9,6 +9,9 @@ dus ook voor 'admin' — zonder ooit een wachtwoord te kennen.
 
 Gebruik:
   python session_demo.py --secret healthbridge2024 --user admin
+  # gebruik de cookie meteen op de Azure-lab-app:
+  python session_demo.py --secret healthbridge2024 --user admin --url https://healthbridge-lab-app.azurewebsites.net
+  # of lokaal:
   python session_demo.py --secret healthbridge2024 --user admin --url http://localhost:8080
 
 Zonder --url: print alleen de geforgede cookie (plak die in DevTools -> Cookies).

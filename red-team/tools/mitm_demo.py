@@ -19,9 +19,10 @@ browser, en de echte cookie wordt opgevangen.)
 
 Alleen voor de eigen, geautoriseerde HealthBridge-labomgeving.
 
-Gebruik:
-  python mitm_demo.py --url http://localhost:8080
-  python mitm_demo.py --url http://localhost:8080 --victim admin --victim-pass admin123
+Gebruik (standaard-URL = de Azure-lab-app):
+  python mitm_demo.py
+  python mitm_demo.py --victim admin --victim-pass admin123
+  python mitm_demo.py --url http://localhost:8080        # lokaal testen
 """
 import argparse
 import re
