@@ -167,7 +167,21 @@ Losse session forgery tonen (alleen de cookie):
 python session_demo.py --secret healthbridge2024 --user admin --url https://healthbridge-lab-app.azurewebsites.net
 ```
 
+## Stap 6 — Admin-overname: alle gebruikers beheren (/beheer)
+Met de geforgede **admin**-sessie heb je nu volledige beheerrechten. Zet de geforgede
+cookie in de browser (DevTools → Cookies → `session`) en ga naar
+**https://healthbridge-lab-app.azurewebsites.net/beheer**.
+
+- Je ziet **alle gebruikers** met hun rol.
+- Je kunt elk **wachtwoord resetten** en elk **account verwijderen**.
+- Ter contrast: een **gestolen doctor-sessie** (bv. dr.peeters) krijgt op `/beheer` een
+  **403** — alleen de admin-rol mag beheren. Precies dáárom forge je het admin-account.
+
+> Dit is de privilege-escalatie: van één gelekt secret naar volledige controle over alle
+> accounts van het zorgportaal (MITRE **T1078** — Valid Accounts).
+
 ## Samenvatting van de keten (voor de slide)
 `reflected XSS op /login` → `session token gestolen (MitM)` → `ingelogd zonder wachtwoord`
 → `command injection op /diagnostics (RCE)` → `secret + users-tabel gedumpt` →
-`MD5-hashes gekraakt` → **volledige compromittering**.
+`MD5-hashes gekraakt` → `admin-sessie geforged met secret` → `volledig gebruikersbeheer
+(/beheer)` → **volledige compromittering**.
