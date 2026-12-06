@@ -90,6 +90,42 @@ Dit document registreert alle relevante interacties met AI-tools tijdens het pro
 
 ---
 
+### 9 — CTI-rapport en dreigingsactoranalyse
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Maak een CTI-rapport dat de PHANTOM-MED aanvalsketen koppelt aan een echte dreigingsactor en CISA-gedocumenteerde TTP's.  
+**AI-output:** `docs/cti-report.md` met ALPHV/BlackCat-analyse, TTP-mapping via MITRE ATT&CK G1006, IoC-categorieën, risicomatrix en remediatie-aanbevelingen op basis van CISA AA24-060A.  
+**Teamreview:** TTP-mapping gecontroleerd tegen MITRE ATT&CK-database. CVSS-scores vergeleken met NVD. Referenties naar CISA-advisory geverifieerd.  
+**Oordeel:** CTI-component vult het ontbrekende rubric-onderdeel in. Koppeling tussen lab-scenario en echte dreigingsactor is correct en onderbouwbaar.
+
+---
+
+### 10 — Checkov IaC-scan in pipeline
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Voeg Checkov toe als 5e beveiligingsscanner in de GitHub Actions pipeline om Bicep-misconfiguraties automatisch te detecteren.  
+**AI-output:** Nieuwe `iac-scan` job in `security-pipeline.yml` die `checkov` via pip installeert en `infrastructure/bicep/` scant op specifieke CKV_AZURE-checks (soft delete, HTTPS-only, TLS-versie, App Service Authentication).  
+**Teamreview:** Checkov-checks geselecteerd op relevantie voor het HealthBridge-scenario. `soft_fail` ingesteld op `false` zodat de job echt faalt bij bevindingen.  
+**Oordeel:** Voegt IaC-security-laag toe aan de pipeline. Demonstreert dat cloudmisconfiguraties automatisch worden gedetecteerd vóór deployment.
+
+---
+
+### 11 — Flask Session Forgery aanvalsdemonstratie
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Documenteer een Flask session forgery aanval die de hardcoded secret_key exploiteert.  
+**AI-output:** Stap-voor-stap aanvalsdemonstratie in `docs/demo-guide.md` en `docs/remediatie-rapport.md`: decode sessiecookie met `flask-unsign`, forge admin-sessie, inject via DevTools.  
+**Teamreview:** Aanval geverifieerd — `flask-unsign` werkt correct met het hardcoded secret `healthbridge2024`. Remediatie (env variable + Key Vault) technisch gevalideerd.  
+**Oordeel:** Tweede aanvalstype naast SQL injection. Maakt de directe impact van CWE-798 (hardcoded credentials) zichtbaar zonder afhankelijk te zijn van netwerktoegang.
+
+---
+
+### 12 — Remediatierapport en fix-demo
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Schrijf een gestructureerd remediatierapport dat alle pipeline-bevindingen koppelt aan fixes en de voor/na-impact op de pipeline toont.  
+**AI-output:** `docs/remediatie-rapport.md` met 6 findings, kwetsbare code, geremiatieerde code, Checkov Bicep-fixes, en een voor/na-tabel van pipeline-resultaten.  
+**Teamreview:** Alle code-fixes geverifieerd tegen de werkende kwetsbare code. Pipeline-impact beschreven op basis van echte testresultaten.  
+**Oordeel:** Vult het rubric-vereiste "documentatie van false positives en remediatie" in. Toont de volledige DevSecOps-cyclus: detecteer → blokkeer → fix → herbevestig.
+
+---
+
 ## Reflectie op AI-gebruik
 
 **Wat AI goed deed:**

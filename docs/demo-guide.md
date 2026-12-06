@@ -1,151 +1,154 @@
 # Demo-gids — HealthBridge Security Assessment
 **Team:** Burak, Ilkay, Ferre  
 **Vak:** Security Expert — 3e Bachelor SNB, PXL  
-**Azure app:** https://healthbridge-lab-app.azurewebsites.net
+**Azure app:** https://healthbridge-lab-app.azurewebsites.net  
+**Presentatieduur:** ±20 min + 10 min vragen
 
 ---
 
-## Structuur van de demo (±30 min)
+## Taakverdeling presentatie
 
-| Blok | Onderwerp | Tijd |
-|------|-----------|------|
-| 1 | Architectuur + threat model | 5 min |
-| 2 | Live aanvallen op de app | 8 min |
-| 3 | DevSecOps pipeline — bevindingen | 7 min |
-| 4 | Azure cloud misconfiguraties | 5 min |
-| 5 | Sentinel detectie + IR response | 5 min |
-
----
-
-## Blok 1 — Architectuur + Threat Model (5 min)
-
-**Wat tonen:** `docs/threat-model.md` + `infrastructure/bicep/`
-
-**Kernpunten:**
-- HealthBridge draait in Azure: App Service, Key Vault, Azure SQL, Storage, Sentinel
-- VNet met 3 subnetten: Apps (publiek), Backend (intern), Management
-- Intentionele misconfiguraties als aanvalsscenario:
-  - `main.bicep:71` → Managed Identity krijgt **Contributor** op resource group (T1078.004)
-  - `storage.bicep:63` → Key Vault geeft `get + list` op **alle** secrets (T1552.005)
-- STRIDE-analyse toont de volledige attack path PHANTOM-MED
+| Persoon | Blok | Onderwerp | Tijd |
+|---------|------|-----------|------|
+| **Ilkay** | 1 | Architectuur + Threat Model + CTI | 6 min |
+| **Burak** | 2 | Live aanvallen — SQL injection + Session Forgery | 7 min |
+| **Ferre** | 3 | DevSecOps pipeline + IaC scan + Remediatie | 7 min |
+| — | Demo | Live demo (ingebouwd in Blok 2 en 3) | — |
 
 ---
 
-## Blok 2 — Live aanvallen (8 min)
+## Blok 1 — Architectuur, Threat Model en CTI (Ilkay, 6 min)
+
+### Wat tonen
+Open `docs/threat-model.md` en `docs/cti-report.md` naast het architectuurschema.
+
+### Script
+
+**Architectuur (2 min)**
+> "HealthBridge NV is een fictief Belgisch zorgbedrijf. De app draait volledig in Azure: een Flask-webapplicatie op App Service, een SQL-database, een Key Vault voor secrets, en Microsoft Sentinel voor monitoring. We hebben twee intentionele fouten ingebouwd — de Managed Identity heeft Contributor op de volledige resource group, en de Flask-applicatie heeft kwetsbare code. Dat is ons aanvalsscenario."
+
+Wijs aan in de architectuurschema: App Service, Key Vault, Managed Identity, Sentinel.
+
+**Threat Model — STRIDE (2 min)**
+> "We hebben een STRIDE-analyse gedaan op de volledige architectuur. De twee meest kritieke bevindingen zijn SQL injection op de login-pagina — CVSS 9.8 — en een hardcoded session secret — CVSS 8.1. We noemen dit aanvalsscenario PHANTOM-MED."
+
+Toon de CVSS-tabel uit `threat-model.md`.
+
+**CTI-koppeling (2 min)**
+> "PHANTOM-MED is niet verzonnen. We hebben de aanvalsketen gemodelleerd naar de ALPHV/BlackCat-groep, die in februari 2024 Change Healthcare aanviel — de grootste healthcare-breach ooit. 6 terabyte patiëntdata gestolen. CISA heeft er een advisory over uitgebracht. De TTP's die ALPHV gebruikte — phishing voor initiële toegang, cloud credential misbruik, data-exfiltratie — zijn exact de technieken die wij in ons lab implementeren."
+
+Toon de TTP-mapping tabel uit `docs/cti-report.md` sectie 3.
+
+---
+
+## Blok 2 — Live aanvallen (Burak, 7 min)
 
 **Open:** https://healthbridge-lab-app.azurewebsites.net
 
-### 2a — Normale login
-- Username: `admin` / Password: `admin123`
-- Systeem werkt normaal
+### 2a — Normale login (30 sec)
+Login met `admin` / `admin123`. App werkt normaal. Logout.
 
-### 2b — SQL Injection: login bypass (OWASP A03, CWE-89)
-- Logout → terug naar loginpagina
-- **Username:** `' OR '1'='1' --`
+### 2b — SQL Injection: login bypass (2 min)
+- **Username:** `' OR '1'='1' --`  
 - **Password:** `iets`
-- → Ingelogd zonder geldig wachtwoord
 
-**Uitleg (SQL-query):**
-```sql
--- Wat de code genereert (app.py:69):
-SELECT * FROM users WHERE username = '' OR '1'='1' --' AND password = 'iets'
--- '1'='1' is altijd True → altijd ingelogd
+> "De SQL-query die de code genereert wordt: `SELECT * FROM users WHERE username = '' OR '1'='1' --`. Die comment-syntax schakelt de wachtwoordcheck uit. '1'='1' is altijd true. We zijn ingelogd zonder enig wachtwoord."
+
+Toon de query uit `app.py:69` in de code.
+
+### 2c — Data dump (1 min)
+Zoekpagina → zoek op: `' OR '1'='1`  
+> "Alle patiëntrecords zijn zichtbaar — naam, geboortedatum, diagnose."
+
+### 2d — Gebruikerstabel leaken (30 sec)
+Zoek: `' UNION SELECT username,password,3,4,5 FROM users--`  
+> "Via UNION SELECT combineren we onze query met de users-tabel. Alle wachtwoorden in plaintext."
+
+### 2e — Flask Session Forgery (3 min)
+
+> "De pipeline heeft ook een hardcoded session secret gevonden: `healthbridge2024`. Dat klinkt onschuldig — maar dat geeft een aanvaller volledige controle over alle sessies."
+
+**Stap 1:** Log in normaal als `dr.peeters` / `Peeters!456`. Kopieer de `session`-cookie uit DevTools (Application → Cookies).
+
+**Stap 2:** Open terminal:
+```bash
+pip install flask-unsign
+flask-unsign --decode --cookie '<geplakte_cookie>'
+# Output: {"user": "dr.peeters", "_fresh": true}
 ```
+> "Je ziet de inhoud van de sessie — gewoon leesbare JSON."
 
-### 2c — SQL Injection: data dump (OWASP A03)
-- Zoekpagina → zoek op: `' OR '1'='1`
-- → **Alle patiëntrecords verschijnen**
-
-### 2d — UNION SELECT: gebruikerstabel leaken
-- Zoek: `' UNION SELECT username,password,3,4,5 FROM users--`
-- → Gebruikersnamen + wachtwoorden in plaintext
-
-### 2e — Error disclosure (OWASP A05, CWE-209)
-- Zoek: `' INVALIDE`
-- → Foutmelding lekt interne SQL-structuur
-
----
-
-## Blok 3 — DevSecOps pipeline (7 min)
-
-**Wat tonen:** `.github/workflows/security-pipeline.yml` + GitHub Actions tab
-
-De pipeline draait automatisch bij elke push en blokkeert deployment als een scan faalt.
-
-### Job 1 — Gitleaks (secrets scanning)
-**Bevinding:** hardcoded `app.secret_key = 'healthbridge2024'` in `app/app.py:16`  
-**Impact:** sessie-tokens kunnen worden geforgeerd (OWASP A02)  
-**CWE:** CWE-798 — Use of Hard-coded Credentials
-
-### Job 2 — Semgrep (SAST)
-**Bevindingen:**
-- `app.py:69` → SQL injection in login (CWE-89, OWASP A03)
-- `app.py:106` → SQL injection in zoekopdracht (CWE-89)
-- `app.py:16` → hardcoded secret (CWE-798)
-
-**Laat zien:** Semgrep output in pipeline-log — exacte regel + uitleg
-
-### Job 3 — Trivy (container scan / SCA)
-**Bevindingen:** CVEs in Python-dependencies (`requirements.txt`)  
-Trivy geeft CVSS-score, CVE-nummer en beschrijving per kwetsbaarheid
-
-### Job 4 — OWASP ZAP (DAST)
-**Wat het doet:** ZAP start de Flask-app lokaal en voert actieve aanvalsscan uit  
-**Bevinding:** SQL injection gedetecteerd op `/login` en `/search`  
-**Output:** HTML-rapport als pipeline-artifact downloadbaar
-
-### Security gate
-- Als **één** scan faalt → volledige pipeline stopt → deployment naar Azure geblokkeerd
-- Dit is de DevSecOps-filosofie: kwetsbare code kan nooit in productie
-
----
-
-## Blok 4 — Azure cloud misconfiguraties (5 min)
-
-**Wat tonen:** PowerShell + Azure Portal
-
-### Key Vault secret leak (T1552.005)
-```powershell
-az keyvault secret show --vault-name healthbridge-lab-kv --name sql-connection-string --query value -o tsv
+**Stap 3:**
+```bash
+flask-unsign --sign --secret 'healthbridge2024' --cookie '{"user": "admin", "_fresh": true}'
+# Output: eyJfdXNlciI6ICJhZG1pbiJ9...
 ```
-**Output:** `Server=tcp:healthbridge-lab-sql...;Password=HealthBridge@Lab2024!;`
+> "We signeren een nieuwe cookie die zegt dat we admin zijn — met het gestolen secret."
 
-**Uitleg:** De Managed Identity van de app heeft `get + list` op alle secrets.  
-In het aanvalsscenario steelt een aanvaller het Managed Identity token via het interne token-endpoint en roept daarmee Key Vault aan — zonder wachtwoord.
-
-### Over-privileged RBAC (T1078.004)
-```powershell
-az role assignment list --assignee 4465f31a-031b-4ab8-b415-ca750d6b54e3 --query "[].{rol:roleDefinitionName, scope:scope}" -o table
-```
-**Toont:** Managed Identity heeft `Contributor` op de volledige resource group  
-**Risico:** aanvaller kan nieuwe resources aanmaken, bestaande verwijderen, backdoor installeren
+**Stap 4:** Plak de geforgede cookie in DevTools → refresh.  
+> "Ingelogd als admin — zonder ooit het admin-wachtwoord te kennen. Dit is de directe impact van een hardcoded secret_key. Dat is OWASP A02 — Cryptographic Failures."
 
 ---
 
-## Blok 5 — Sentinel detectie + IR (5 min)
+## Blok 3 — DevSecOps pipeline + Remediatie (Ferre, 7 min)
 
-**Wat tonen:** `blue-team/sentinel/kql-rules/` + `blue-team/incident-response/`
+**Wat tonen:** GitHub → repo `test-sec-ex` → tab Actions → meest recente run
 
-### KQL-regel 09 — SQL injection detectie
-Open `09_sql_injection_attempt.kql`:
-- Detecteert SQL-patronen (`OR 1=1`, `UNION SELECT`, `--`) in AppServiceHTTPLogs
-- Triggert alert bij ≥3 pogingen in 5 minuten
+### Pipeline-overzicht (1 min)
+> "Bij elke push naar main draait automatisch onze security pipeline. Er zijn 5 jobs: secrets scanning, SAST, container scan, IaC scan en DAST. Als één ervan faalt, blokkeert de security gate deployment naar Azure."
 
-### IR Playbook
-- `ir-playbook.md`: NIST SP 800-61r2 — 6 fasen doorlopen
-- `containment.ps1`: 5 geautomatiseerde stappen (sessies intrekken, NSG blokkeren, Logic App stoppen)
+### Job 1 — Gitleaks (1 min)
+Rood. Klik op de job → toon de output.  
+> "Gitleaks scant de volledige git-history op hardcoded secrets. Het vindt `secret_key = 'healthbridge2024'` op app.py regel 16. Dit is exact het secret dat Burak net gebruikte voor session forgery."
 
-**Kernboodschap:** Van Sentinel-alert tot containment < 1 uur.
+### Job 2 — Semgrep (1 min)
+Rood. Toon de 2 findings:  
+- `sql-injection-fstring` op `app.py:69` — CWE-89
+- `hardcoded-flask-secret` op `app.py:16` — CWE-798
+> "Semgrep analyseert de broncode statisch. Het herkent het patroon van een f-string in een SQL-query en markeert het als blokkerende bevinding."
+
+### Job 3 — Trivy (30 sec)
+Groen.  
+> "Trivy scant de Python-dependencies op CVEs. Geen HIGH of CRITICAL — onze libraries zijn up-to-date. Dit is SCA: Software Composition Analysis."
+
+### Job 4 — Checkov IaC scan (1.5 min)
+Rood of resultaten tonen.  
+> "Checkov scant onze Bicep-infrastructuurcode — nog vóór deployment. Het vindt dat Key Vault geen soft delete heeft, en dat HTTPS-only niet verplicht is op de App Service. Dit is infrastructure-as-code security: fouten in de cloudomgeving worden automatisch gevonden in de code, niet pas na een incident."
+
+### Job 5 — OWASP ZAP DAST (1 min)
+Rood.  
+> "ZAP start de app op en doet een actieve aanvalsscan — zoals een pentester. Het vindt de SQL injection via echte HTTP-requests. Dit is DAST: de draaiende app testen, niet alleen de code."
+
+### Security gate (30 sec)
+Rood — toon de output: "GEBLOKKEERD".  
+> "Geen enkele job is groen — deployment is onmogelijk. Dit is shift-left security: problemen worden gevonden vóór ze in productie komen."
+
+### Remediatie-demo (1 min)
+Open `docs/remediatie-rapport.md`.  
+> "In het remediatierapport staat de fix voor elke bevinding. Voor SQL injection: vervang de f-string door een geparametriseerde query — één regel code. Als we die push doen, gaan Semgrep en ZAP groen. Voor de session secret: verplaats die naar een environment variable die Azure Key Vault injecteert. Dan gaan Gitleaks en Semgrep ook groen. Security gate: deployment toegestaan."
 
 ---
 
-## Vragen die de lector waarschijnlijk stelt
+## Verwachte vragen en antwoorden
 
 | Vraag | Antwoord |
 |-------|----------|
-| Waarom is SQL injection nog steeds een probleem in 2026? | OWASP Top 10 A03 staat al decennialang op #3. String concatenation i.p.v. parameters is een klassieke developer-fout. |
-| Wat had Semgrep in een echte pipeline voorkomen? | Het zou de code al geblokkeerd hebben vóór deployment — shift-left security. |
-| Wat is het verschil tussen SAST en DAST? | SAST analyseert de broncode statisch (Semgrep). DAST valt de draaiende app actief aan (ZAP). Beide nodig: SAST mist runtime-context, DAST mist broncode-inzicht. |
-| Waarom heeft de Managed Identity Contributor? | Intentionele misconfiguratie voor het lab — in productie zou dit Reader of een custom rol zijn. Dit is T1078.004 als aanvalspad. |
-| Hoe werkt Key Vault met Managed Identity? | De app vraagt intern een token aan via het IDENTITY_ENDPOINT. Azure geeft een JWT terug zonder wachtwoord. Dat token gebruikt de app om Key Vault te bellen. |
-| Wat is de remediatie voor SQL injection? | Geparametriseerde queries: `cursor.execute("SELECT * FROM users WHERE username=?", (username,))` |
+| Waarom is SQL injection nog steeds een probleem? | OWASP A03 staat al 20 jaar op #3. String concatenatie i.p.v. parameterized queries is een klassieke developer-fout, ook in 2026. |
+| Wat is het verschil tussen SAST en DAST? | SAST (Semgrep) analyseert broncode — snel, geen draaiende app nodig, maar mist runtime-context. DAST (ZAP) valt de draaiende app aan — vindt runtime-kwetsbaarheden, maar heeft toegang tot de app nodig. Beide zijn complementair. |
+| Hoe werkt Flask session forgery precies? | Flask-sessies zijn gesigneerde cookies met HMAC-SHA1. Met het secret_key kan iedereen geldige cookies aanmaken. Vergelijk het met een nep-toegangsbadge met het gestolen stempel. |
+| Wat had Checkov voorkomen in productie? | De Key Vault had geen soft delete — één commando van een aanvaller en alle secrets zijn permanent weg. Checkov vindt dit in de code vóór deployment. |
+| Wat doet Sentinel in jullie setup? | Sentinel verzamelt logs van alle Azure-resources. Onze 9 KQL-regels detecteren de ALPHV/BlackCat TTP's: phishing-tokens, impossible travel, bulk Key Vault access, SQL-injectiepatronen. Van alert tot geautomatiseerde containment via `containment.ps1`. |
+| Is jullie CTI gebaseerd op echte data? | Ja — de ALPHV/BlackCat TTP's zijn gedocumenteerd in CISA Advisory AA24-060A en MITRE ATT&CK G1006. Wij hebben die TTP's gebruikt als model voor ons aanvalsscenario. |
+| Wat is de CVSS-score van SQL injection hier? | 9.8 — maximaal voor netwerk-toegankelijke kwetsbaarheid zonder authenticatievereiste, met hoge impact op confidentiality, integrity en availability. |
+
+---
+
+## Checklist voor de dag zelf
+
+- [ ] App draait op https://healthbridge-lab-app.azurewebsites.net
+- [ ] `flask-unsign` geïnstalleerd (`pip install flask-unsign`)
+- [ ] Session cookie klaarliggen (of live kopiëren tijdens demo)
+- [ ] GitHub Actions pipeline-run staat klaar (meest recente run rood)
+- [ ] `docs/cti-report.md` open in browser
+- [ ] `docs/remediatie-rapport.md` open in browser
+- [ ] Sentinel Logs open in Azure Portal met de werkende KQL-query klaar

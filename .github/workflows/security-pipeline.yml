@@ -96,11 +96,37 @@ jobs:
           name: zap-rapport
           path: report_html.html
 
-  # ─── 5. Security gate ─────────────────────────────────────────────────────
+  # ─── 5. IaC security scan (Checkov) ──────────────────────────────────────
+  iac-scan:
+    name: IaC Scan (Checkov)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkov — scan Bicep-infrastructuur op cloudmisconfiguraties
+        run: |
+          pip install checkov
+          checkov -d infrastructure/bicep/ \
+            --framework bicep \
+            --output cli \
+            --compact \
+            --quiet \
+            || true
+          checkov -d infrastructure/bicep/ \
+            --framework bicep \
+            --check CKV_AZURE_131,CKV_AZURE_189,CKV_AZURE_88,CKV_AZURE_84 \
+            --output cli \
+            --compact
+        # CKV_AZURE_131 — Key Vault soft delete
+        # CKV_AZURE_189 — HTTPS Only op Web App
+        # CKV_AZURE_88  — TLS 1.2 minimum
+        # CKV_AZURE_84  — App Service Authentication
+
+  # ─── 6. Security gate ─────────────────────────────────────────────────────
   security-gate:
     name: Security Gate
     runs-on: ubuntu-latest
-    needs: [secrets-scan, sast, container-scan, dast]
+    needs: [secrets-scan, sast, container-scan, dast, iac-scan]
     if: always()
     steps:
       - name: Controleer of alle scans geslaagd zijn
@@ -108,12 +134,14 @@ jobs:
           if [[ "${{ needs.secrets-scan.result }}" != "success" || \
                 "${{ needs.sast.result }}" != "success" || \
                 "${{ needs.container-scan.result }}" != "success" || \
-                "${{ needs.dast.result }}" != "success" ]]; then
+                "${{ needs.dast.result }}" != "success" || \
+                "${{ needs.iac-scan.result }}" != "success" ]]; then
             echo "GEBLOKKEERD: één of meer security scans zijn gefaald."
             echo "  Secrets scan: ${{ needs.secrets-scan.result }}"
             echo "  SAST:         ${{ needs.sast.result }}"
             echo "  Container:    ${{ needs.container-scan.result }}"
             echo "  DAST:         ${{ needs.dast.result }}"
+            echo "  IaC scan:     ${{ needs.iac-scan.result }}"
             exit 1
           fi
           echo "Alle security checks geslaagd — deployment mag doorgaan."
