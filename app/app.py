@@ -77,6 +77,9 @@ def set_setting(key, value):
 
 @app.route('/')
 def index():
+    # Geldige sessie -> direct naar het dashboard; anders de loginpagina tonen.
+    if 'user' in session:
+        return redirect('/dashboard')
     # VULNERABILITY: de 'msg'-parameter wordt ongeëscaped teruggegeven (reflected XSS,
     # OWASP A03 / CWE-79). Een aanvaller kan een geprepareerde link sturen.
     return render_template('index.html',

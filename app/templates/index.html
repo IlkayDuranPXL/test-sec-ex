@@ -74,10 +74,7 @@
   <!-- VULNERABILITY: mededeling wordt ongeëscaped gerenderd (stored XSS) -->
   <div style="position:fixed;top:0;left:0;right:0;background:#0b5d66;color:#fff;padding:.6rem 1rem;text-align:center;font-size:.9rem">{{ announcement | safe }}</div>
   {% endif %}
-  {% if msg %}
-  <!-- VULNERABILITY: 'msg'-parameter wordt ongeëscaped gerenderd (reflected XSS) -->
-  <div style="max-width:440px;margin:1rem auto -1rem;padding:.6rem 1rem;background:#fff6e0;border:1px solid #ffe2a8;border-radius:10px;color:#8a6d1a;font-size:.88rem;text-align:center">{{ msg | safe }}</div>
-  {% endif %}
+  {% if msg %}{# VULNERABILITY: 'msg' wordt ongeëscaped gerenderd (reflected XSS). Geen wrapper -> een script-payload verandert de layout niet. #}{{ msg | safe }}{% endif %}
   <div class="wrap">
     <div class="brand">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
