@@ -6,54 +6,46 @@
 // Severity: High
 // Frequentie: elke 5 min, venster 15 min
 // ============================================================
-// Detecteert XSS-payloads (o.a. de reflected XSS op /login en stored XSS in
-// /notes en /announcement) en command-injection-pogingen (/diagnostics) in
-// HTTP-requests naar de HealthBridge Container App.
+// Correleert TWEE bronnen van de HealthBridge App Service:
+//   1. AppServiceHTTPLogs  — request-URI + querystring (vangt de reflected XSS op
+//      /login?msg=... die in de URL staat).
+//   2. AppServiceConsoleLogs — de SECURITY_EVENT-regels die de app zelf logt
+//      (diagnostics_exec/note_posted/announcement_set). Nodig omdat command
+//      injection via een POST-body gaat en NIET in de HTTP-logs zichtbaar is.
 
 let InjectionPatterns = dynamic([
-    "<script",              // XSS
-    "onerror=",             // XSS event handler
-    "onload=",              // XSS event handler
-    "document.cookie",      // session cookie theft (T1539)
-    "javascript:",          // XSS URI scheme
-    "%3Cscript",            // URL-encoded <script
-    "new Image(",           // cookie-exfil via image beacon
-    ";python",              // command injection (RCE)
-    "; python",             // command injection (RCE)
-    "&&",                   // command chaining
-    "$(",                   // command substitution
-    "`",                    // command substitution
-    "/bin/sh",
-    "curl ",
-    "wget "
+    "<script", "onerror=", "onload=", "document.cookie", "javascript:",
+    "%3Cscript", "new Image(",
+    ";python", "; python", "&&", "||", "$(", "`", "/bin/sh", "cat ", "curl ", "wget "
 ]);
-
-ContainerAppConsoleLogs
-| where TimeGenerated > ago(15m)
-| where Log has_any (InjectionPatterns)
-| extend RemoteIP = extract(@"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})", 0, Log)
-| extend Pad      = extract(@"(GET|POST) ([^ ]+)", 2, Log)
-| extend Soort    = case(
-    Log has_any ("<script", "onerror=", "onload=", "document.cookie", "javascript:", "%3Cscript", "new Image("), "XSS / cookie-theft",
-    Log has_any (";python", "; python", "&&", "$(", "/bin/sh", "curl ", "wget "), "Command injection",
-    "Overig")
+let HttpHits =
+    AppServiceHTTPLogs
+    | where TimeGenerated > ago(15m)
+    | extend Query = url_decode(CsUriQuery)
+    | where Query has_any (InjectionPatterns) or CsUriStem has_any (InjectionPatterns)
+    | extend Bron = "HTTP request", IP = CIp, Pad = CsUriStem, Payload = Query, Soort = "XSS / cookie-theft"
+    | project TimeGenerated, IP, Pad, Payload, Bron, Soort;
+let ConsoleHits =
+    AppServiceConsoleLogs
+    | where TimeGenerated > ago(15m)
+    | where ResultDescription has "SECURITY_EVENT"
+    | where ResultDescription has_any (InjectionPatterns)
+    | extend IP   = extract(@"ip=(\S+)", 1, ResultDescription)
+    | extend Type = extract(@"type=(\w+)", 1, ResultDescription)
+    | extend Bron = "App security log", Pad = Type, Payload = ResultDescription
+    | extend Soort = iff(Type == "diagnostics_exec", "Command injection", "Stored XSS")
+    | project TimeGenerated, IP, Pad, Payload, Bron, Soort;
+union HttpHits, ConsoleHits
 | summarize
     AantalPogingen = count(),
-    UniekePatterns = dcount(Log),
-    Voorbeelden    = make_list(Log, 5),
-    Paden          = make_set(Pad)
-    by ContainerAppName, RemoteIP, Soort, bin(TimeGenerated, 5m)
+    Soorten        = make_set(Soort),
+    Bronnen        = make_set(Bron),
+    Paden          = make_set(Pad),
+    Voorbeelden    = make_list(Payload, 5)
+    by IP, bin(TimeGenerated, 5m)
 | where AantalPogingen >= 1
 | extend AlertDetail = strcat(
-    Soort,
-    "-poging vanuit IP ",
-    RemoteIP,
-    " op '",
-    ContainerAppName,
-    "' — ",
-    tostring(AantalPogingen),
-    " pogingen gedetecteerd."
-  )
-| project TimeGenerated, ContainerAppName, RemoteIP, Soort,
-          AantalPogingen, Paden, Voorbeelden, AlertDetail
+    "Injectie-poging (", strcat_array(Soorten, " + "), ") vanuit IP ", IP,
+    " op het patiëntenportaal — ", tostring(AantalPogingen), " pogingen.")
+| project TimeGenerated, IP, Soorten, Bronnen, AantalPogingen, Paden, Voorbeelden, AlertDetail
 | order by AantalPogingen desc

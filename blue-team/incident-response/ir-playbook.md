@@ -12,7 +12,9 @@
 
 | Maatregel | Status | Bewijs |
 |---|---|---|
-| Microsoft Sentinel actief met 9 KQL-detectieregels | ✓ | `blue-team/sentinel/kql-rules/` |
+| Microsoft Sentinel actief met 10 KQL-detectieregels | ✓ | `blue-team/sentinel/kql-rules/` |
+| App Service → Log Analytics diagnostics (HTTP + console) | ✓ | `infrastructure/bicep/modules/app-service.bicep` (diagnosticSettings) |
+| Applicatie-security-logging (SECURITY_EVENT) | ✓ | `app/app.py` (`seclog`) |
 | Managed Identity RBAC beperkt tot Reader | ✗ | Contributor toegekend — misconfiguratie (intentioneel) |
 | PIM geconfigureerd voor hoge-privilege rollen | ✓ | `infrastructure/bicep/modules/sentinel.bicep` |
 | NSG-regels per subnet | ✓ | `infrastructure/bicep/modules/network.bicep` |
@@ -22,7 +24,22 @@
 
 ## Fase 2 — Detection & Analysis
 
-### 2.1 Eerste indicatoren (Sentinel-alerts)
+### 2.1a App-laag kill-chain (gedemonstreerde aanval)
+
+Dit is de keten die in de demo live wordt uitgevoerd; elke stap heeft detectie:
+
+| Tijdstip | Regel | Signaal | Techniek | Severity |
+|---|---|---|---|---|
+| T+0h00 | `09_webapp_injection_attempt.kql` | reflected XSS op `/login?msg=` (AppServiceHTTPLogs) | T1190 / T1539 | High |
+| T+0h02 | `09_webapp_injection_attempt.kql` | stored XSS-payload in `/notes` of `/announcement` (SECURITY_EVENT) | T1059.007 | High |
+| T+0h05 | `09_webapp_injection_attempt.kql` | command injection op `/diagnostics` (`host=... && cat app.py`) | T1059 / T1190 | High |
+| T+0h07 | `10_session_forgery_privilege_anomaly.kql` | admin-actie zonder voorafgaande `login_success` → vervalste sessie | T1078 (CWE-798) | High |
+| T+0h08 | `06_managed_identity_imds_access.kql` | (optioneel) `/debug/token` → IMDS cloud-pivot | T1078.004 | Medium |
+
+> Containment-trigger: zodra `10_session_forgery…` afgaat is het secret gecompromitteerd
+> → **roteer onmiddellijk `app.secret_key`** (invalideert álle vervalste cookies).
+
+### 2.1b Cloud lateral-movement (gemodelleerd scenario)
 
 | Tijdstip | Regel | Techniek | Severity |
 |---|---|---|---|
@@ -79,6 +96,13 @@ StorageBlobLogs
 > Voer `blue-team/incident-response/containment.ps1` uit voor geautomatiseerde acties.
 
 ### 3.1 Korte termijn (< 1 uur na detectie)
+
+- [ ] **`app.secret_key` roteren** — bij session forgery (alert `10_…`) is het hardcoded
+  secret gelekt. Zet een nieuwe, willekeurige sleutel (Key Vault) en herstart de app →
+  **alle vervalste én gestolen sessiecookies worden ongeldig** (snelste app-laag containment).
+
+- [ ] **`/diagnostics` en `/debug/token` tijdelijk afsluiten** — blokkeer de RCE- en
+  IMDS-endpoints (WAF-regel of route uitschakelen) tot de patch live is.
 
 - [ ] **Entra ID-sessies intrekken** — alle actieve tokens van gecompromitteerd account  
   `Revoke-AzureADUserAllRefreshToken -ObjectId <UPN>`

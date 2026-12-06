@@ -1,0 +1,46 @@
+// ============================================================
+// RULE: Session forgery — geprivilegieerde actie zonder voorafgaande login
+// MITRE: T1078 (Valid Accounts), T1548 (Abuse Elevation Control)
+//        Impact van CWE-798 (hardcoded session secret)
+// TACTIC: Defense Evasion / Privilege Escalation
+// Severity: High
+// Frequentie: elke 5 min, venster 1 uur
+// ============================================================
+// De app logt SECURITY_EVENT-regels (AppServiceConsoleLogs). Een met het
+// hardcoded secret VERVALSTE admin-sessie produceert geprivilegieerde acties
+// (admin_access / user-reset / user-delete / diagnostics_exec) ZONDER dat er
+// voor dat account + IP ooit een login_success plaatsvond. Deze anti-join vangt
+// precies dat patroon — de kern van de gedemonstreerde aanval.
+
+let Window = 1h;
+let Logins =
+    AppServiceConsoleLogs
+    | where TimeGenerated > ago(Window)
+    | where ResultDescription has "SECURITY_EVENT type=login_success"
+    | extend IP = extract(@"ip=(\S+)", 1, ResultDescription),
+             User = extract(@"user=(\S+)", 1, ResultDescription)
+    | project IP, User;
+let PrivActions =
+    AppServiceConsoleLogs
+    | where TimeGenerated > ago(Window)
+    | where ResultDescription has_any (
+        "type=admin_access", "type=admin_password_reset",
+        "type=admin_user_delete", "type=diagnostics_exec")
+    | extend IP = extract(@"ip=(\S+)", 1, ResultDescription),
+             User = extract(@"user=(\S+)", 1, ResultDescription),
+             Actie = extract(@"type=(\w+)", 1, ResultDescription)
+    | project TimeGenerated, IP, User, Actie, ResultDescription;
+PrivActions
+| join kind=leftanti Logins on IP, User
+| summarize
+    Acties      = make_set(Actie),
+    Aantal      = count(),
+    Voorbeelden = make_list(ResultDescription, 5)
+    by IP, User, bin(TimeGenerated, 5m)
+| extend AlertDetail = strcat(
+    "Mogelijke SESSION FORGERY: '", User, "' voert geprivilegieerde acties uit (",
+    strcat_array(Acties, ", "), ") vanuit IP ", IP,
+    " ZONDER voorafgaande succesvolle login — duidt op een met het hardcoded secret ",
+    "vervalste sessie (CWE-798 / T1078).")
+| project TimeGenerated, User, IP, Acties, Aantal, Voorbeelden, AlertDetail
+| order by TimeGenerated desc

@@ -65,7 +65,7 @@ In een echte CTI-analyse worden specifieke IoCs gedeeld (IP-adressen, hashes, do
 
 ## 5. Koppeling met Sentinel-detectieregels
 
-De 9 KQL-regels in `blue-team/sentinel/kql-rules/` zijn direct afgeleid van ALPHV TTP's:
+De 10 KQL-regels in `blue-team/sentinel/kql-rules/` zijn direct afgeleid van ALPHV TTP's:
 
 | KQL-regel | Detecteert | ALPHV TTP |
 |-----------|-----------|-----------|
@@ -73,7 +73,12 @@ De 9 KQL-regels in `blue-team/sentinel/kql-rules/` zijn direct afgeleid van ALPH
 | `02_impossible_travel.kql` | Login vanuit twee landen tegelijk | T1078 |
 | `07_keyvault_bulk_secret_access.kql` | Bulk-opvragen van Key Vault secrets | T1552.005 |
 | `08_logic_app_exfiltration.kql` | Grote HTTP-calls vanuit Logic App | T1537 |
-| `09_webapp_injection_attempt.kql` | XSS / command-injection-patronen in HTTP-logs | T1190 / T1059 |
+| `09_webapp_injection_attempt.kql` | XSS / command-injection (HTTP-logs + app security-logs) | T1190 / T1059 / T1539 |
+| `10_session_forgery_privilege_anomaly.kql` | Admin-actie zonder voorafgaande login (vervalste sessie) | T1078 / T1548 |
+
+> Regels 03–08 dekken het gemodelleerde cloud-lateral-movement; regels 09–10 dekken de
+> **gedemonstreerde** app-laag keten (XSS → RCE → session forgery). De app-laag detectie
+> steunt op `AppServiceHTTPLogs` + de `SECURITY_EVENT`-logs die de app zelf schrijft.
 
 ---
 

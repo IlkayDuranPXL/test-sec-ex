@@ -30,6 +30,7 @@ module containerApps 'modules/app-service.bicep' = {
   params: {
     location: location
     prefix: prefix
+    workspaceId: sentinel.outputs.workspaceId
   }
 }
 

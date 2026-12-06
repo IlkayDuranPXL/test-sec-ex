@@ -4,6 +4,11 @@ import hashlib
 import subprocess
 import os
 import sqlite3
+import logging
+
+logging.basicConfig(level=logging.INFO,
+                    format='%(asctime)s %(levelname)s %(name)s %(message)s')
+seclog = logging.getLogger('healthbridge.security')
 
 try:
     from azure.identity import ManagedIdentityCredential
@@ -129,7 +134,11 @@ def login():
         conn.close()
         if user:
             session['user'] = username
+            seclog.info("SECURITY_EVENT type=login_success user=%s ip=%s",
+                        username, request.remote_addr)
             return redirect('/dashboard')
+        seclog.warning("SECURITY_EVENT type=login_failed user=%s ip=%s",
+                       username, request.remote_addr)
         error = 'Ongeldige gebruikersnaam of wachtwoord.'
 
     return render_template('login.html', error=error,
@@ -238,6 +247,8 @@ def notes():
     conn, _ = get_connection()
     cursor = conn.cursor()
     if request.method == 'POST':
+        seclog.warning("SECURITY_EVENT type=note_posted user=%s ip=%s content=%r",
+                       session['user'], request.remote_addr, request.form.get('content', ''))
         cursor.execute(
             "INSERT INTO notes (author, content, created) VALUES (?, ?, ?)",
             (session['user'], request.form.get('content', ''),
@@ -255,6 +266,8 @@ def announcement():
     if 'user' not in session:
         return redirect('/login')
     if request.method == 'POST':
+        seclog.warning("SECURITY_EVENT type=announcement_set user=%s ip=%s message=%r",
+                       session['user'], request.remote_addr, request.form.get('message', ''))
         set_setting('announcement', request.form.get('message', ''))
     return render_template('announcement.html', current=get_setting('announcement'),
                            user=session['user'])
@@ -268,6 +281,8 @@ def diagnostics():
     host = ''
     if request.method == 'POST':
         host = request.form.get('host', '')
+        seclog.warning("SECURITY_EVENT type=diagnostics_exec user=%s ip=%s host=%r",
+                       session['user'], request.remote_addr, host)
         try:
             output = subprocess.check_output(
                 "getent hosts " + host, shell=True,
@@ -294,6 +309,8 @@ def beheer():
     if current_role() != 'admin':
         return render_template('beheer.html', user=session['user'],
                                role=current_role(), users=None, denied=True), 403
+    seclog.warning("SECURITY_EVENT type=admin_access user=%s ip=%s path=/beheer",
+                   session['user'], request.remote_addr)
     users = _query_all("SELECT id, username, role FROM users ORDER BY id")
     return render_template('beheer.html', user=session['user'], role='admin',
                            users=users, denied=False, msg=request.args.get('ok', ''))
@@ -304,6 +321,8 @@ def beheer_reset():
     if 'user' not in session or current_role() != 'admin':
         return redirect('/login')
     target = request.form.get('username', '')
+    seclog.warning("SECURITY_EVENT type=admin_password_reset user=%s ip=%s target=%s",
+                   session['user'], request.remote_addr, target)
     newpw = request.form.get('newpass', '') or 'Reset2026!'
     pw_hash = hashlib.md5(newpw.encode()).hexdigest()
     conn, _ = get_connection()
@@ -318,6 +337,8 @@ def beheer_delete():
     if 'user' not in session or current_role() != 'admin':
         return redirect('/login')
     target = request.form.get('username', '')
+    seclog.warning("SECURITY_EVENT type=admin_user_delete user=%s ip=%s target=%s",
+                   session['user'], request.remote_addr, target)
     if target != session['user']:
         conn, _ = get_connection()
         conn.cursor().execute("DELETE FROM users WHERE username = ?", (target,))
@@ -331,6 +352,8 @@ def debug_token():
     import urllib.request, json
     identity_endpoint = os.environ.get('IDENTITY_ENDPOINT', '')
     identity_header   = os.environ.get('IDENTITY_HEADER', '')
+    seclog.warning("SECURITY_EVENT type=imds_token_request ip=%s endpoint=%s",
+                   request.remote_addr, identity_endpoint or 'local')
     if not identity_endpoint:
         return {'error': 'IDENTITY_ENDPOINT not set', 'mode': 'local'}, 200
     try:

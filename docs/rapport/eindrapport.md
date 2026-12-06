@@ -205,7 +205,7 @@ de DevSecOps-cyclus: **detecteer → blokkeer → fix → herbevestig**.
 
 ## 8. Detectie — Microsoft Sentinel
 
-`blue-team/sentinel/kql-rules/` bevat 9 KQL-detectieregels gemapt op MITRE ATT&CK, van
+`blue-team/sentinel/kql-rules/` bevat 10 KQL-detectieregels gemapt op MITRE ATT&CK, van
 AiTM-phishing tot exfiltratie. Specifiek voor dit scenario:
 
 - **Regel 09 — Web-app injection:** detecteert XSS-payloads (`<script`, `document.cookie`,

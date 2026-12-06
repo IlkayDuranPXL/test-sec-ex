@@ -24,7 +24,7 @@ Bicep is Microsoft-native, lichter van syntax en heeft directe ARM-integratie. V
 
 - De kwetsbare app werkt zoals bedoeld: de volledige app-laag kill-chain (XSS session capture → sessieovername → command injection/RCE → source disclosure → session forgery/admin-overname) is reproduceerbaar
 - De STRIDE-analyse hielp om de scope scherp te houden en de aanvalspaden te documenteren voordat we begonnen te bouwen
-- De 9 KQL-regels dekken de volledige kill chain — van phishing tot exfiltratie
+- De 10 KQL-regels dekken de volledige kill chain — van phishing tot exfiltratie
 - GitHub Actions pipeline is volledig geautomatiseerd: bij elke push draait de volledige security scan
 
 ---

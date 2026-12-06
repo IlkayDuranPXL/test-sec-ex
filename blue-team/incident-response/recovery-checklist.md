@@ -17,15 +17,23 @@ Vink elke stap af nadat deze is voltooid en gedocumenteerd.
   Van `Contributor` (resourcegroup-breed) naar `Storage Blob Data Reader` (storage only)  
   Bicep aanpassen: `main.bicep:71` — rol wijzigen naar specifieke least-privilege rol
 
-- [ ] **XSS & command injection patchen** in `app/app.py`  
-  Vervang f-string query door geparameteriseerde aanroep:
+- [ ] **Hardcoded session secret vervangen** in `app/app.py`  
+  `app.secret_key` uit Key Vault halen i.p.v. hardcoded → vervalste cookies worden ongeldig.
+
+- [ ] **Command injection patchen** (`/diagnostics`) in `app/app.py`  
+  Geen shell + input-allowlist:
   ```python
   # Voor (kwetsbaar):
-  query = f"SELECT * FROM patients WHERE last_name = '{name}'"
-  
+  subprocess.check_output("getent hosts " + host, shell=True, ...)
+
   # Na (veilig):
-  cursor.execute("SELECT * FROM patients WHERE last_name = ?", (name,))
+  if not re.fullmatch(r'[A-Za-z0-9.\-]{1,253}', host): abort(400)
+  subprocess.run(["getent", "hosts", host], capture_output=True, text=True, timeout=10)
   ```
+
+- [ ] **XSS patchen** (`/login`, `/notes`, `/announcement`)  
+  Output-escaping laten staan (geen `| safe`), HttpOnly-cookie aanzetten en een
+  Content-Security-Policy-header toevoegen.
 
 - [ ] **Nieuwe container-image bouwen en pushen naar ACR**
   ```bash
@@ -35,7 +43,7 @@ Vink elke stap af nadat deze is voltooid en gedocumenteerd.
   docker push <acrLoginServer>/healthbridge-app:v2-patched
   ```
 
-- [ ] **Container App bijwerken naar nieuw image**
+- [ ] **App Service bijwerken naar nieuw image** (`az webapp config container set` + restart)
 
 - [ ] **Logic App verwijderen** (aangemaakt door aanvaller)
 
@@ -58,7 +66,8 @@ Vink elke stap af nadat deze is voltooid en gedocumenteerd.
   - Aanmelding blokkeren vanuit hoog-risico landen
   - MFA verplicht bij elke aanmelding (niet alleen bij eerste apparaat)
 - [ ] Logic App-monitoring uitbreiden: alert op outbound HTTP-body > 10 KB
-- [ ] Container App-logs activeren in Sentinel (data connector)
+- [ ] App Service-diagnostics → Log Analytics verifiëren (reeds via Bicep `diagnosticSettings`:
+  AppServiceHTTPLogs + AppServiceConsoleLogs); regels 09 en 10 actief in Sentinel
 
 ---
 
@@ -76,12 +85,16 @@ Vink elke stap af nadat deze is voltooid en gedocumenteerd.
 
 ```bash
 # Verifieer dat reflected XSS niet meer reflecteert
-curl "https://<containerapp-fqdn>/login?msg=<script>alert(1)</script>"
+curl "https://<app-fqdn>/login?msg=<script>alert(1)</script>"
 # Verwacht: payload HTML-geëscaped (&lt;script&gt;), niet uitvoerbaar
 
 # Verifieer dat command injection geblokkeerd is
-curl -X POST "https://<containerapp-fqdn>/diagnostics" --data-urlencode "host=localhost; id"
+curl -X POST "https://<app-fqdn>/diagnostics" --data-urlencode "host=localhost; id"
 # Verwacht: geen command-output; invoer afgewezen door allowlist
+
+# Verifieer dat session forgery niet meer werkt (secret geroteerd)
+python red-team/tools/session_demo.py --secret healthbridge2024 --user admin --url https://<app-fqdn>
+# Verwacht: "Cookie werd niet geaccepteerd" (oude secret is ongeldig)
 
 # Verifieer dat Managed Identity geen Contributor meer heeft
 az role assignment list --assignee <managedIdentityObjectId> --output table

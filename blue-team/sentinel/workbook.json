@@ -4,7 +4,7 @@
     {
       "type": 1,
       "content": {
-        "json": "# HealthBridge — PHANTOM-MED Aanvalstijdlijn\n**Microsoft Sentinel Workbook** | SecurityExpert Team03\n\nDit workbook visualiseert de volledige aanvalsketen van het PHANTOM-MED incident op basis van de 9 KQL-detectieregels."
+        "json": "# HealthBridge — PHANTOM-MED Aanvalstijdlijn\n**Microsoft Sentinel Workbook** | SecurityExpert Team03\n\nDit workbook visualiseert de volledige aanvalsketen van het PHANTOM-MED incident op basis van de 10 KQL-detectieregels."
       },
       "name": "header"
     },

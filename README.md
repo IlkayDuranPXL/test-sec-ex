@@ -33,7 +33,7 @@ HealthBridge NV is een fictief Belgisch zorgbedrijf met een online patiëntenpor
 │   └── scanning/                    # DAST-runbook (OWASP ZAP)
 ├── blue-team/
 │   ├── sentinel/
-│   │   └── kql-rules/               # 9 KQL-detectieregels (MITRE ATT&CK gemapt)
+│   │   └── kql-rules/               # 10 KQL-detectieregels (MITRE ATT&CK gemapt)
 │   └── incident-response/           # NIST IR playbook + geautomatiseerde containment
 └── docs/
     ├── ai-log.md                    # AI-gebruik per interactie
@@ -72,7 +72,7 @@ Pipeline blokkeert deployment automatisch bij elke HIGH/CRITICAL bevinding.
 | Managed Identity heeft Contributor op RG | `main.bicep:71` | T1078.004 |
 | Key Vault geeft `get+list` op alle secrets | `storage.bicep:63` | T1552.005 |
 
-### Microsoft Sentinel (9 KQL-regels)
+### Microsoft Sentinel (10 KQL-regels)
 | # | Detectie | MITRE |
 |---|----------|-------|
 | 01 | AiTM phishing sign-in | T1566.002 |
@@ -131,7 +131,7 @@ az deployment group create \
 
 ## Frameworks & standaarden
 
-- **MITRE ATT&CK** — 9 technieken gemapt over de volledige kill chain
+- **MITRE ATT&CK** — kill-chain-technieken gemapt (T1539, T1190, T1059, T1078, T1552.005, …)
 - **OWASP Top 10** — A02, A03, A05 geïmplementeerd en gedetecteerd
 - **NIST SP 800-61r2** — Incident Response framework (6 fasen)
 - **STRIDE** — Threat modeling van de volledige architectuur

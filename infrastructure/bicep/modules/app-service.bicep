@@ -1,6 +1,9 @@
 param location string
 param prefix string
 
+@description('Resource-ID van de Log Analytics workspace (Sentinel) voor diagnostische logs')
+param workspaceId string = ''
+
 // --- User-Assigned Managed Identity ---
 // Over-privileged: krijgt Contributor op resource group (zie main.bicep)
 resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
@@ -61,6 +64,8 @@ resource webApp 'Microsoft.Web/sites@2023-01-01' = {
     siteConfig: {
       linuxFxVersion: 'DOCKER|mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
       alwaysOn: true
+      httpLoggingEnabled: true
+      detailedErrorLoggingEnabled: true
       appSettings: [
         { name: 'AZURE_CLIENT_ID',          value: managedIdentity.properties.clientId }
         { name: 'DOCKER_REGISTRY_SERVER_URL', value: 'https://${acr.properties.loginServer}' }
@@ -68,6 +73,27 @@ resource webApp 'Microsoft.Web/sites@2023-01-01' = {
       ]
     }
     httpsOnly: true
+  }
+}
+
+// --- Diagnostische logs -> Log Analytics (Sentinel) ---
+// Zonder deze koppeling bereiken HTTP- en consolelogs Sentinel niet en kan geen
+// enkele app-laag detectieregel afgaan. Stuurt request-logs (AppServiceHTTPLogs)
+// en container-stdout (AppServiceConsoleLogs/AppServiceAppLogs) naar de workspace.
+resource appDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = if (!empty(workspaceId)) {
+  name: 'send-to-sentinel'
+  scope: webApp
+  properties: {
+    workspaceId: workspaceId
+    logs: [
+      { category: 'AppServiceHTTPLogs',     enabled: true }
+      { category: 'AppServiceConsoleLogs',  enabled: true }
+      { category: 'AppServiceAppLogs',      enabled: true }
+      { category: 'AppServicePlatformLogs', enabled: true }
+    ]
+    metrics: [
+      { category: 'AllMetrics', enabled: true }
+    ]
   }
 }
 

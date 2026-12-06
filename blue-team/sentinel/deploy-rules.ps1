@@ -26,7 +26,8 @@ $RuleDefinitions = @(
     @{ File="06_managed_identity_imds_access.kql";   Name="Managed Identity IMDS — Token-ophaling vanuit container"; Severity="Medium"; Tactics=@("CredentialAccess");            Techniques=@("T1078");         FreqMin=5;  PeriodHr=1  },
     @{ File="07_keyvault_bulk_secret_access.kql";    Name="Key Vault — Bulk-toegang tot secrets";                 Severity="High";   Tactics=@("CredentialAccess");                Techniques=@("T1552");         FreqMin=5;  PeriodHr=1  },
     @{ File="08_logic_app_exfiltration.kql";         Name="Logic App LOLBaaS — Dataexfiltratie via Azure workflow"; Severity="High";  Tactics=@("Exfiltration");                   Techniques=@("T1537");         FreqMin=5;  PeriodHr=1  },
-    @{ File="09_webapp_injection_attempt.kql";       Name="Web-app injection — XSS & command injection op patiëntenportaal"; Severity="High"; Tactics=@("InitialAccess","Execution","CredentialAccess"); Techniques=@("T1190","T1059","T1539"); FreqMin=5;  PeriodHr=1  }
+    @{ File="09_webapp_injection_attempt.kql";       Name="Web-app injection — XSS & command injection op patiëntenportaal"; Severity="High"; Tactics=@("InitialAccess","Execution","CredentialAccess"); Techniques=@("T1190","T1059","T1539"); FreqMin=5;  PeriodHr=1  },
+    @{ File="10_session_forgery_privilege_anomaly.kql"; Name="Session forgery — geprivilegieerde actie zonder voorafgaande login"; Severity="High"; Tactics=@("DefenseEvasion","PrivilegeEscalation"); Techniques=@("T1078","T1548"); FreqMin=5;  PeriodHr=1  }
 )
 
 foreach ($rule in $RuleDefinitions) {

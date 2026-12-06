@@ -17,7 +17,7 @@ flowchart TB
         sql[("Azure SQL<br/>patiëntgegevens")]
         stg["Storage Account"]
         law["Log Analytics Workspace"]
-        sent["Microsoft Sentinel<br/>9 KQL-regels + workbook"]
+        sent["Microsoft Sentinel<br/>10 KQL-regels + workbook"]
     end
 
     user -- HTTPS --> app
