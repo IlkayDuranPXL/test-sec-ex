@@ -71,21 +71,28 @@ flowchart LR
 
 ## 3. Aanvalsstroom — PHANTOM-MED kill-chain
 
+De doorgetrokken lijn is de **gedemonstreerde** keten (demo stopt bij de admin-overname);
+de gestippelde takken zijn **gemodelleerd en gedocumenteerd** (CTI + remediatie), maar
+vallen buiten de live demo.
+
 ```mermaid
 flowchart TD
     A["1. Reflected XSS op /login<br/>(ZAP-bevinding)"] --> B["2. Session-cookie van<br/>slachtoffer onderschept<br/>T1539"]
     B --> C["3. Sessieovername<br/>zonder wachtwoord<br/>T1550.004"]
     C --> D["4. Command injection op<br/>/diagnostics → RCE<br/>T1059"]
-    D --> E["5. Dump users-tabel<br/>(MD5-hashes)<br/>T1555"]
-    E --> F["6. Hashes kraken<br/>(hashcat -m 0)<br/>T1110.002"]
-    C --> G["Alt: session forgery<br/>via hardcoded secret<br/>CWE-798"]
-    D --> H["7. Managed Identity token<br/>via IDENTITY_ENDPOINT<br/>T1552.005"]
-    H --> I["8. Key Vault secret +<br/>cloud pivot<br/>T1078.004"]
+    D --> E["5. Source disclosure:<br/>cat app.py → hardcoded secret<br/>CWE-798"]
+    E --> F["6. Session forgery →<br/>admin zonder wachtwoord<br/>T1078"]
+
+    D -.-> G["Gemodelleerd: dump users-tabel<br/>+ MD5 kraken<br/>T1555 / T1110.002"]
+    D -.-> H["Gemodelleerd: Managed Identity<br/>token via IDENTITY_ENDPOINT<br/>T1552.005"]
+    H -.-> I["Key Vault secret +<br/>cloud pivot<br/>T1078.004"]
 
     classDef app fill:#e3f3f4,stroke:#0b5d66,color:#0b5d66;
     classDef cloud fill:#fde8e8,stroke:#b4322b,color:#b4322b;
-    class A,B,C,D,E,F,G app;
-    class H,I cloud;
+    classDef model fill:#f5f5f5,stroke:#999,color:#555,stroke-dasharray:4 3;
+    class A,B,C,D,E,F app;
+    class G,H model;
+    class I cloud;
 ```
 
 ---
