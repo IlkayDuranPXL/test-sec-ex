@@ -134,6 +134,7 @@ az deployment group create \
 - [Remediatierapport](docs/remediatie-rapport.md) — bevindingen + fixes + pipeline-impact
 - [ISO 27001-mapping](docs/iso27001-mapping.md) — Annex A-controls per maatregel
 - [Demo-gids](docs/demo-guide.md) — presentatie stap voor stap
+- [Opname-draaiboek](docs/opname-draaiboek.md) — shot-per-shot script voor de demo-video
 - [AI-log](docs/ai-log.md) — AI-gebruik gedocumenteerd
 - [Reflectie](docs/reflectie.md) — technische keuzes + leerpunten
 - [IR Playbook](blue-team/incident-response/ir-playbook.md) — NIST incident response
