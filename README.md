@@ -121,6 +121,7 @@ az deployment group create \
 - **NIST SP 800-61r2** — Incident Response framework (6 fasen)
 - **STRIDE** — Threat modeling van de volledige architectuur
 - **CIS Benchmarks** — Azure-hardening als referentie voor remediatie
+- **ISO/IEC 27001:2022** — Annex A-controls gekoppeld aan elke maatregel
 
 ---
 
@@ -131,6 +132,7 @@ az deployment group create \
 - [CTI-rapport](docs/cti-report.md) — dreigingsactor ALPHV/BlackCat + TTP-mapping
 - [Threat model](docs/threat-model.md) — STRIDE-analyse + CVSS
 - [Remediatierapport](docs/remediatie-rapport.md) — bevindingen + fixes + pipeline-impact
+- [ISO 27001-mapping](docs/iso27001-mapping.md) — Annex A-controls per maatregel
 - [Demo-gids](docs/demo-guide.md) — presentatie stap voor stap
 - [AI-log](docs/ai-log.md) — AI-gebruik gedocumenteerd
 - [Reflectie](docs/reflectie.md) — technische keuzes + leerpunten

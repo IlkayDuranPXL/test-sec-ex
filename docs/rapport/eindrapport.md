@@ -135,7 +135,7 @@ Dit project koppelt vijf cursusdomeinen expliciet aan het scenario:
 - **Security Operations (SecOps):** 9 Sentinel KQL-regels dekken de volledige kill chain, aangevuld met een workbook en een NIST-incident-responseplan.
 - **DevSecOps:** een pipeline met SAST, SCA, secrets-, DAST- en IaC-scanning die deployment blokkeert bij HIGH/CRITICAL-bevindingen.
 
-**Frameworks en standaarden die zichtbaar verwerkt zijn:** MITRE ATT&CK (9 technieken), OWASP Top 10 2021, NIST SP 800-61r2, STRIDE, CIS Azure Benchmarks.
+**Frameworks en standaarden die zichtbaar verwerkt zijn:** MITRE ATT&CK (9 technieken), OWASP Top 10 2021, NIST SP 800-61r2, STRIDE, CIS Azure Benchmarks en **ISO/IEC 27001:2022** (Annex A-controls gekoppeld aan elke maatregel — zie `docs/iso27001-mapping.md`).
 
 ---
 
@@ -250,6 +250,7 @@ Kortom: dit lab is een miniatuurversie van wat een security-engineer of SOC-anal
 | Schema's (infra, architectuur, pipeline, attack path, SOC) | `docs/schemas/README.md` |
 | CTI-rapport | `docs/cti-report.md` |
 | Threat model (STRIDE + CVSS) | `docs/threat-model.md` |
+| ISO 27001-mapping (Annex A) | `docs/iso27001-mapping.md` |
 | Remediatierapport | `docs/remediatie-rapport.md` |
 | AI-log | `docs/ai-log.md` |
 | Reflectie | `docs/reflectie.md` |
