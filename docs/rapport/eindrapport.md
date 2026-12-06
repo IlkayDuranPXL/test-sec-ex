@@ -3,7 +3,7 @@
 **Vak:** Security Expert — 3e Bachelor Systeem- & Netwerkbeheer, PXL Hogeschool
 **Team:** Burak, Ilkay, Ferre
 **Datum:** december 2026
-**Repository:** `https://github.com/<org>/test-sec-ex`  _(invullen vóór indiening)_
+**Repository:** `https://github.com/IlkayDuranPXL/test-sec-ex`
 **Video-opname:** `https://<link>`  _(invullen vóór indiening)_
 **Classificatie:** TLP:WHITE — intern lab, publiek deelbaar
 
