@@ -155,6 +155,17 @@ def login():
                            announcement=get_setting('announcement'))
 
 
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    message = None
+    if request.method == 'POST':
+        username = request.form.get('username', '')
+        session['reset_requested_for'] = username
+        # Generieke melding — onthult niet of het account bestaat.
+        message = f"Als '{username}' bestaat, is een herstelmail verstuurd."
+    return render_template('forgot_password.html', message=message)
+
+
 @app.route('/logout')
 def logout():
     session.clear()
