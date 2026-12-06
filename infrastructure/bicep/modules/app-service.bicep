@@ -62,7 +62,7 @@ resource webApp 'Microsoft.Web/sites@2023-01-01' = {
   properties: {
     serverFarmId: appServicePlan.id
     siteConfig: {
-      linuxFxVersion: 'DOCKER|mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+      linuxFxVersion: 'DOCKER|${acr.properties.loginServer}/healthbridge-app:latest'
       alwaysOn: true
       httpLoggingEnabled: true
       detailedErrorLoggingEnabled: true
