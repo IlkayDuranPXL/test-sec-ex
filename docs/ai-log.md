@@ -180,6 +180,15 @@ Dit document registreert alle relevante interacties met AI-tools tijdens het pro
 
 ---
 
+### 19 — Demo gefinaliseerd + repo opgeschoond
+**Datum:** 2026-12-06  
+**Vraag aan AI:** Leg de demo vast op de keten die eindigt met de session forgery (admin-overname), en verwijder alle scripts die we niet meer gebruiken; behoud de infrastructuur.  
+**AI-output:** Definitieve demo = reflected XSS → sessieovername → command injection/RCE → broncode uitlezen (`cat app.py` → hardcoded secret) → **session forgery** met dat secret → admin zonder wachtwoord. Verwijderd: de cloud red-team scripts (`01`–`07`) + hun configs (Evilginx2/GoPhish), `cmd_exploit.py`, `hash_cracker.py`, `cookie_catcher.py`, `wordlist.txt`, `08_demo_reproductie.sh`, `09_cewl_wordlist.py`, `10_timing_enum.py` en `infrastructure/redeploy-app.sh`. Behouden tooling: `live_capture.py`, `mitm_demo.py`, `session_demo.py`. Alle documentatie (README, eindrapport, demo-guide, draaiboek, remediatie, MITM_DEMO) bijgewerkt naar deze keten.  
+**Teamreview:** De infrastructuur (Bicep/App Service/ACR) blijft behouden; het cloud-scenario (AiTM-phishing, IMDS-pivot, exfil) blijft gedocumenteerd in het CTI-rapport en gedekt door de Sentinel-detectieregels — alleen de bijbehorende aanvalsscripts zijn verwijderd. De **ongezouten MD5**-opslag en de dump-via-RCE blijven als bevinding in het remediatie-rapport staan, maar vallen buiten de live demo.  
+**Oordeel:** Strakkere, coherente repo rond één hands-on kill-chain; CTI- en SecOps-documentatie intact.
+
+---
+
 ## Reflectie op AI-gebruik
 
 **Wat AI goed deed:**

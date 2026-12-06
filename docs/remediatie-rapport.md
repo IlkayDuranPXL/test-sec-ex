@@ -32,9 +32,10 @@ output = subprocess.check_output("getent hosts " + host, shell=True, ...)
 ```
 host: localhost; python3 -c "import sqlite3;print(...users...)"
 → shell voert uit:  getent hosts localhost; python3 -c "..."
-→ Remote code execution → volledige users-tabel gedumpt
+→ Remote code execution → broncode uitgelezen (`cat app.py` → hardcoded secret) en
+  desgewenst de volledige users-tabel gedumpt
 ```
-Zie `red-team/tools/cmd_exploit.py`.
+Handmatig reproduceerbaar via `/diagnostics`; zie [`MITM_DEMO.md`](../red-team/tools/MITM_DEMO.md).
 
 ### Geremiatieerde code
 ```python
@@ -49,7 +50,7 @@ output = subprocess.run(["getent", "hosts", host],
 
 ### Verificatie
 - Semgrep vindt geen `subprocess ... shell=True` met invoer meer → job groen
-- `cmd_exploit.py` krijgt geen output meer terug → RCE geblokkeerd
+- De geïnjecteerde commando's leveren geen output meer terug → RCE geblokkeerd
 
 ---
 
@@ -164,8 +165,9 @@ app.config.update(
 -- init_db.sql — wachtwoorden als ongezouten MD5
 INSERT INTO users VALUES ('admin', '0192023a7bbd73250516f069df18b500', 'admin');
 ```
-MD5 is snel en ongezouten → triviaal te kraken met een woordenlijst
-(`hashcat -m 0`, zie `red-team/tools/hash_cracker.py`): 7/7 accounts gekraakt.
+MD5 is snel en ongezouten → triviaal te kraken met een woordenlijst (`hashcat -m 0`).
+De hashes zijn via de command injection (F-01) uit de `users`-tabel te dumpen en vervolgens
+offline te kraken. In de demo niet uitgevoerd, maar als risico opgenomen.
 
 ### Geremiatieerde code
 ```python
@@ -179,7 +181,7 @@ if bcrypt.checkpw(password.encode(), stored_hash):
 ```
 
 ### Verificatie
-- `hash_cracker.py` kraakt de bcrypt-hashes niet binnen redelijke tijd (werkfactor)
+- Een woordenlijst-aanval (`hashcat -m 0`) kraakt de bcrypt-hashes niet binnen redelijke tijd (werkfactor)
 
 ---
 

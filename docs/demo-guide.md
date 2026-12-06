@@ -11,7 +11,7 @@
 | Persoon | Blok | Onderwerp | Tijd |
 |---------|------|-----------|------|
 | **Ilkay** | 1 | Architectuur + Threat Model + CTI | 6 min |
-| **Burak** | 2 | Live aanvallen — XSS session capture → RCE → credential crack | 7 min |
+| **Burak** | 2 | Live aanvallen — XSS session capture → RCE → session forgery (admin-overname) | 7 min |
 | **Ferre** | 3 | DevSecOps pipeline + IaC scan + Remediatie | 7 min |
 | — | Demo | Live demo (ingebouwd in Blok 2 en 3) | — |
 
@@ -63,23 +63,19 @@ python live_capture.py --url http://localhost:8080 --vector reflected
 Open de geprinte link in een incognitovenster en log in als `dr.peeters` / `Peeters!456`.
 > "Op het moment dat het slachtoffer inlogt, leest de payload `document.cookie` uit — de cookie heeft geen HttpOnly — en stuurt de session token naar ons. Het script neemt de sessie automatisch over: we zijn ingelogd als dr.peeters, zonder zijn wachtwoord ooit te zien. Dit is dezelfde TTP als een MitM die een sessiecookie afvangt — MITRE T1539."
 
-### 2d — Command injection → RCE → credential dump (2 min)
-Met de buitgemaakte sessie misbruiken we de "Systeemdiagnose" in het portaal:
-```bash
-python cmd_exploit.py --url http://localhost:8080 --cookie <buitgemaakte_session> --crack wordlist.txt
-```
-> "De diagnosepagina plakt onze invoer rechtstreeks in een shell-commando. We injecteren een tweede commando dat de volledige users-tabel dumpt — dat is remote code execution, CVSS 9.8. De wachtwoorden staan als ongezouten MD5-hash."
+### 2d — Command injection → RCE → de app key catchen (2 min)
+Met de buitgemaakte sessie gaan we naar de "Systeemdiagnose" (`/diagnostics`) en vullen in het Host-veld in:
+- `&& ls` → toont alle bestanden op de server
+- `&& cat app.py` → toont **`app.secret_key = 'healthbridge2024'`**
+> "De diagnosepagina plakt onze invoer rechtstreeks in een shell-commando — dat is remote code execution (CWE-78, CVSS 9.8). We lezen de broncode uit en vinden het **hardcoded session-secret**."
 
-### 2e — Hashes kraken (1 min)
-Het script kraakt de hashes meteen (of los: `python hash_cracker.py users_dump.txt wordlist.txt`).
-> "Ongezouten MD5 is triviaal te kraken met een woordenlijst — 7 op 7 accounts in een fractie van een seconde. Gelijkwaardig met `hashcat -m 0`. We hebben nu élk wachtwoord van élke zorgverlener."
-
-### 2f — (optioneel) Session forgery via hardcoded secret (30 sec)
-> "De pipeline vond ook een hardcoded session secret: `healthbridge2024`. Daarmee kunnen we zelfs zónder een sessie te stelen een geldige admin-cookie signeren."
+### 2e — FINALE: session forgery met het secret (1.5 min)
 ```bash
-python session_demo.py --secret healthbridge2024 --user admin
+python session_demo.py --secret healthbridge2024 --user admin --url https://healthbridge-lab-app.azurewebsites.net
 ```
-> "Dat is OWASP A02 — Cryptographic Failures: wie het secret kent, bezit alle sessies."
+> "Flask-sessies zijn slechts HMAC-gesigneerde cookies. Met het gevonden secret forgen we zelf een geldige **admin-cookie** — zonder wachtwoord en zonder een sessie te stelen. We plakken die in de browser en zijn admin. Dit is OWASP A02 / CWE-798: wie het secret kent, bezit élke sessie."
+
+> **Opmerking:** de app bewaart wachtwoorden als ongezouten MD5 (CWE-916) en de command injection laat ook de volledige users-tabel dumpen — beide blijven als bevinding in het rapport, maar de demo stopt bewust bij de admin-overname.
 
 ---
 

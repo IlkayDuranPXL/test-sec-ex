@@ -14,8 +14,8 @@ Demonstreert de volledige keten geautomatiseerd en end-to-end:
 Stap 3 wordt uitgevoerd door het gedrag van de browser van het slachtoffer te
 emuleren: de geïnjecteerde <script> leest document.cookie en doet een request
 naar de catcher. Zo werkt de demo deterministisch zonder headless browser.
-(Voor een live-demo: start cookie_catcher.py, open /notes in een ingelogde
-browser, en de echte cookie wordt opgevangen.)
+(Voor een echte live-demo met een browser: gebruik live_capture.py — dat start
+zelf een cookie-catcher en wacht tot een slachtoffer inlogt.)
 
 Alleen voor de eigen, geautoriseerde HealthBridge-labomgeving.
 

@@ -70,8 +70,9 @@ pip install -r requirements.txt
 # gebruik de reflected XSS-bevinding om een sessie te kapen
 python live_capture.py --url http://localhost:8080 --vector reflected
 
-# command injection -> dump -> crack
-python cmd_exploit.py --url http://localhost:8080 --login admin:admin123 --crack wordlist.txt
+# command injection op /diagnostics (handmatig in de browser), bv. `&& cat app.py`
+# -> onthult het hardcoded secret -> forge een admin-sessie:
+python session_demo.py --secret healthbridge2024 --user admin --url http://localhost:8080
 ```
 
 ---
@@ -80,4 +81,4 @@ python cmd_exploit.py --url http://localhost:8080 --login admin:admin123 --crack
 
 - **Nikto** — `nikto -h http://localhost:8080` (snelle webserver-checks).
 - **Nuclei** — `nuclei -u http://localhost:8080` (template-gebaseerde checks).
-- **hashcat / john** — kraken van de gedumpte MD5-hashes (`-m 0` / `--format=raw-md5`).
+- **hashcat / john** — de app slaat wachtwoorden op als ongezouten MD5; die zijn offline te kraken (`-m 0` / `--format=raw-md5`). Gedocumenteerd als risico, niet in de demo uitgevoerd.

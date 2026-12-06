@@ -29,11 +29,14 @@ De aanvalsketen die we end-to-end demonstreren:
 1. **Cross-site scripting** op de loginpagina onderschept de **session token** van een
    inloggende zorgverlener → sessieovername **zonder wachtwoord**.
 2. Met die sessie misbruiken we een **command injection** in het portaal → **remote
-   code execution** → dump van de volledige gebruikerstabel.
-3. De wachtwoorden staan als **ongezouten MD5-hash**; we **kraken** ze allemaal met een
-   woordenlijst.
-4. Via een over-privileged **Managed Identity** pivoten we naar de Azure-cloud en lekken
-   een Key Vault-secret.
+   code execution** → we lezen de broncode uit en vinden het **hardcoded session-secret**.
+3. Met dat secret **forgen** we zelf een geldige **admin-sessie** → volledige
+   accountovername, zonder ooit een wachtwoord.
+
+Als bijkomende risico's documenteren we de **ongezouten MD5**-wachtwoordopslag (via de RCE
+dumpbaar en offline kraakbaar) en een cloud-pivot via een over-privileged **Managed
+Identity** naar Key Vault — beide uitgewerkt in het CTI- en remediatie-rapport, buiten de
+hands-on demo.
 
 Alle bevindingen worden automatisch gedetecteerd door de pipeline en/of Sentinel, en
 voor elke kwetsbaarheid leveren we een concrete remediatie.
@@ -141,36 +144,44 @@ python live_capture.py --url http://localhost:8080 --vector reflected
 MITRE: **T1539** (Steal Web Session Cookie), **T1550.004** (Web Session Cookie),
 **T1059.007** (JavaScript).
 
-### Stap 2 — Command injection → credential dump
-Met de buitgemaakte sessie misbruikt `cmd_exploit.py` de "Systeemdiagnose"-pagina. De
-invoer wordt rechtstreeks in een shell-commando geplakt; we injecteren een tweede
-commando dat de `users`-tabel uitleest (RCE).
+### Stap 2 — Command injection → source disclosure
+Met de buitgemaakte sessie opent de aanvaller de "Systeemdiagnose"-pagina
+(`/diagnostics`). De invoer wordt rechtstreeks in een shell-commando geplakt
+(`getent hosts <invoer>`); een geïnjecteerd tweede commando levert remote code
+execution. Zo wordt de broncode uitgelezen:
+
+- `&& ls` → alle bestanden op de server
+- `&& cat app.py` → **`app.secret_key = 'healthbridge2024'`** (hardcoded secret, V5)
+
+MITRE: **T1190** (Exploit Public-Facing App), **T1059** (Command Interpreter).
+
+> **Bijkomende bevinding:** dezelfde RCE laat ook de volledige `users`-tabel dumpen; de
+> wachtwoorden staan als **ongezouten MD5** (V6) en zijn offline kraakbaar
+> (`hashcat -m 0`, T1555 / T1110.002). Dit is in de demo niet uitgevoerd, maar blijft als
+> risico opgenomen in het remediatie-rapport.
+
+### Stap 3 (finale) — Session forgery via het hardcoded secret
+Flask-sessies zijn slechts HMAC-gesigneerde cookies. `session_demo.py` signeert met het
+in stap 2 gevonden secret (V5) een geldige **admin**-cookie, **zonder** wachtwoord en
+**zonder** eerst een sessie te stelen.
 
 ```bash
-python cmd_exploit.py --url http://localhost:8080 --cookie <session> --crack wordlist.txt
+python session_demo.py --secret healthbridge2024 --user admin --url https://healthbridge-lab-app.azurewebsites.net
 ```
-> Resultaat: 7 accounts gedumpt met hun MD5-hash.
+> Resultaat: `SESSIE VERVALST — ingelogd als 'admin' zonder wachtwoord.`
 
-MITRE: **T1190** (Exploit Public-Facing App), **T1059** (Command Interpreter),
-**T1555** (Credentials from Stores).
+MITRE: **T1078** (Valid Accounts); impact van **CWE-798** (OWASP A02). Wie het secret kent,
+bezit elke sessie — de volledige accountovername.
 
-### Stap 3 — Hashes kraken
-De wachtwoorden zijn **ongezouten MD5** (V6). `hash_cracker.py` berekent de MD5 van elk
-woord in de woordenlijst en matcht — gelijkwaardig aan `hashcat -m 0`.
-> Resultaat: **7/7** wachtwoorden in klaartekst.
+### Cloud-context (gemodelleerd, niet gedemonstreerd)
+Het bredere PHANTOM-MED-scenario beschrijft een vervolgpivot naar de cloud: met RCE op de
+server is het `IDENTITY_ENDPOINT` bereikbaar en geeft het over-privileged Managed
+Identity-token (V7) toegang tot Key Vault en de SQL-connection-string. Deze stap is
+uitgewerkt in het [CTI-rapport](../cti-report.md) en afgedekt door Sentinel-detecties
+(T1552.005, T1078.004); hij valt buiten de hands-on demo.
 
-MITRE: **T1110.002** (Password Cracking).
-
-### Stap 4 (extra) — Session forgery via hardcoded secret
-`session_demo.py` signeert met het hardcoded secret (V5) een geldige admin-cookie,
-**zonder** eerst een sessie te stelen. MITRE: impact van **CWE-798**.
-
-### Stap 5 — Cloud pivot
-Met RCE op de server is het `IDENTITY_ENDPOINT` bereikbaar; het over-privileged Managed
-Identity-token (V7) geeft toegang tot Key Vault en de SQL-connection-string
-(`red-team/scripts/05_imds_token_theft.sh`). MITRE: **T1552.005**, **T1078.004**.
-
-**Volledige kill-chain:** XSS → sessieovername → RCE → credential dump → crack → cloud.
+**Gedemonstreerde kill-chain:** XSS → sessieovername → RCE → source disclosure →
+session forgery → **admin-overname**.
 
 ---
 
@@ -279,9 +290,9 @@ SQL injection naar session-diefstal en de teamverdeling.
 ## Bijlagen
 
 - **A. Screenshots:** `docs/rapport/afbeeldingen/` — login, dashboard, ZAP-bevinding,
-  `live_capture` cookievangst, `cmd_exploit` dump, `hash_cracker` kraak, pipeline-run,
-  Sentinel-alert. _(toevoegen vóór indiening)_
+  `live_capture` cookievangst, command injection (`cat app.py` → secret), session forgery
+  (admin zonder wachtwoord), pipeline-run, Sentinel-alert. _(toevoegen vóór indiening)_
 - **B. Schema's:** `docs/schemas/README.md`
-- **C. Reproductie:** `red-team/scripts/08_demo_reproductie.sh`
+- **C. Reproductie:** `red-team/tools/MITM_DEMO.md` + `docs/opname-draaiboek.md`
 - **D. AI-log:** `docs/ai-log.md`
 - **E. Opname-draaiboek:** `docs/opname-draaiboek.md`

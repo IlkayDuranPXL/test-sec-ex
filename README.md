@@ -9,7 +9,7 @@
 
 HealthBridge NV is een fictief Belgisch zorgbedrijf met een online patiëntenportaal dat volledig in Microsoft Azure draait. Het project demonstreert een volledig security-assessment: van kwetsbare applicatie en cloud-misconfiguraties tot DevSecOps-pipeline, Sentinel-detectie en incident response.
 
-**Aanvalsscenario (PHANTOM-MED):** een aanvaller onderschept een **session token** van een inloggende zorgverlener via **cross-site scripting** (applicatie-laag MitM) → neemt de sessie over zonder wachtwoord → misbruikt een **command injection** in het portaal (RCE) om de volledige gebruikerstabel te dumpen → **kraakt de zwakke MD5-hashes** tot alle wachtwoorden → pivot naar de Azure cloud via een over-privileged Managed Identity → Key Vault secret leak. Dezelfde TTP (diefstal van sessiecookies, MITRE **T1539**) verbindt de app-laag met het cloud-AiTM-phishingscenario.
+**Aanvalsscenario (PHANTOM-MED):** een aanvaller onderschept een **session token** van een inloggende zorgverlener via **cross-site scripting** (applicatie-laag MitM) → neemt de sessie over zonder wachtwoord → misbruikt een **command injection** in het portaal (RCE) → leest de broncode uit en vindt het **hardcoded session-secret** → forged daarmee een **admin-sessie** en neemt het account volledig over, zonder ooit een wachtwoord. De zwakke **ongezouten MD5**-wachtwoordopslag en de cloud-pivot (over-privileged Managed Identity → Key Vault) blijven als risico's gedocumenteerd in het [CTI-rapport](docs/cti-report.md). Dezelfde TTP (diefstal van sessiecookies, MITRE **T1539**) verbindt de app-laag met het cloud-AiTM-phishingscenario.
 
 ---
 
@@ -29,8 +29,8 @@ HealthBridge NV is een fictief Belgisch zorgbedrijf met een online patiëntenpor
 │       ├── main.bicep
 │       └── modules/
 ├── red-team/
-│   ├── scripts/                     # Aanvalsscripts (lab-gebruik)
-│   └── configs/                     # Evilginx2, GoPhish configuraties
+│   ├── tools/                       # App-laag offensive tooling (XSS-capture, session forgery)
+│   └── scanning/                    # DAST-runbook (OWASP ZAP)
 ├── blue-team/
 │   ├── sentinel/
 │   │   └── kql-rules/               # 9 KQL-detectieregels (MITRE ATT&CK gemapt)
@@ -99,7 +99,7 @@ docker compose up -d
 - `admin` / `admin123`
 - `dr.peeters` / `Peeters!456`
 
-**Aanvalsketen-demo (XSS → sessieovername → RCE → credential dump → crack):**
+**Aanvalsketen-demo (XSS → sessieovername → RCE → source disclosure → session forgery):**
 ```bash
 cd red-team/tools
 pip install -r requirements.txt
@@ -107,10 +107,11 @@ pip install -r requirements.txt
 # 1. Session capture via reflected XSS op de loginpagina (wacht op een echte login)
 python live_capture.py --url http://localhost:8080 --vector reflected
 
-# 2. Command injection -> dump users-tabel -> kraak de MD5-hashes
-python cmd_exploit.py --url http://localhost:8080 --login admin:admin123 --crack wordlist.txt
-#    of met de buitgemaakte cookie uit stap 1 (zonder wachtwoord):
-python cmd_exploit.py --url http://localhost:8080 --cookie <session> --crack wordlist.txt
+# 2. Command injection op /diagnostics (handmatig in de browser), bv. `&& cat app.py`
+#    -> onthult het hardcoded secret 'healthbridge2024'
+
+# 3. Finale: forge met dat secret een admin-sessie (zonder wachtwoord)
+python session_demo.py --secret healthbridge2024 --user admin --url http://localhost:8080
 ```
 Zie [`red-team/tools/MITM_DEMO.md`](red-team/tools/MITM_DEMO.md) voor de volledige uitleg.
 
