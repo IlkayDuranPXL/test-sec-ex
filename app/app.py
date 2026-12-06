@@ -1,4 +1,5 @@
 from flask import Flask, request, render_template, session, redirect
+from werkzeug.security import check_password_hash
 import os
 import sqlite3
 

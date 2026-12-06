@@ -43,15 +43,15 @@ CREATE TABLE IF NOT EXISTS reports (
     summary     TEXT
 );
 
--- Testgebruikers (wachtwoord in plaintext — OWASP A02 vulnerability)
+-- Testgebruikers (wachtwoord gehasht met scrypt — plaintext enkel via SQL injection dump zichtbaar als hash)
 INSERT OR IGNORE INTO users (username, password, role) VALUES
-    ('admin',        'admin123',      'admin'),
-    ('dr.peeters',   'Peeters!456',   'doctor'),
-    ('dr.vermeulen', 'Vermeulen#789', 'doctor'),
-    ('dr.laurent',   'Laurent@2024',  'doctor'),
-    ('nurse01',      'nurse2024',     'nurse'),
-    ('nurse02',      'Verpleg!23',    'nurse'),
-    ('receptie',     'balie2024',     'user');
+    ('admin',        'scrypt:32768:8:1$1MyduqIABB1ogyU3$4bfea7b032b1b2f3192bd40c7406ca5912855636c4b64bbf8b596e820207874433bd20730aefb566caf1f62ea8f8842ef9f138282f7aa8a6907fcef27c039ee9', 'admin'),
+    ('dr.peeters',   'scrypt:32768:8:1$AO2CMtwAO4laiwXc$1203a2a771792688b1938f7edc26062139b1d9f56b89560fd1fa878c769042d307ae4c1061926f243ba02bb8a334a2432ef2c1ffa469a0f25932d411aa68bd0b', 'doctor'),
+    ('dr.vermeulen', 'scrypt:32768:8:1$PZcWll2smxMGwYYo$77691a2e715e0aa5918b665e2758683eafee89633685d364816b8ba8582b6df62bae847069c6816a72d57448e23558d478087629fafd5d4ebdc5c147fab3e130', 'doctor'),
+    ('dr.laurent',   'scrypt:32768:8:1$uuYSwpQF1KxL5l3U$8195f20377c834c364ff1a7c52246f74c20762205340e1678312f8de3e4b7d4cdca2038b60899388bf53889e0bb44180046ede46937716cc651a57d4fd6b3650', 'doctor'),
+    ('nurse01',      'scrypt:32768:8:1$UfhOSxB6ZRAeGiTT$b1058731b6f805d53aa468d4474574c1e083ee50f9b213e63d001a34ebf476ed4fc65c6f642badc9643153880a1d590b66b8460a9827c48b12ed884542893e42', 'nurse'),
+    ('nurse02',      'scrypt:32768:8:1$1plLYCJ1sD8sSMp8$257b125be76528b0cf5addc830bfa4abed1a5b26767805dafa5aee71ee53ac642beaf92035efec776d469969af12a31986449f82a1a8be116ad38c6e492aac50', 'nurse'),
+    ('receptie',     'scrypt:32768:8:1$xNjxVFNH3eTOUhFS$663be579317ca9a6e3028ea159e16235c0fda29467b0cdb227ffcc492245688434b28c4491fc49b71adb8e5dbab1a19fd910aae271aeb04ad7404f05647e7ea0', 'user');
 
 -- Neppatiënten
 INSERT OR IGNORE INTO patients
