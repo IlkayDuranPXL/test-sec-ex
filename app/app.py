@@ -177,6 +177,11 @@ def search():
     return render_template('search.html', results=results, name=name, error=error)
 
 
+@app.route('/team')
+def team():
+    return render_template('team.html')
+
+
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
     message = None

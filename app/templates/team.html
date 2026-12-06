@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Publieke Website</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+  <style>
+    :root {
+      --bg: #f7fafb;
+      --surface: #ffffff;
+      --border: #e2eaec;
+      --teal: #0e7c86;
+      --teal-dark: #0b5d66;
+      --teal-light: #e8f5f6;
+      --ink: #0f2a30;
+      --muted: #5b7b80;
+      --tag-bg: #e8f5f6;
+      --tag-fg: #0b5d66;
+      --hero-bg: #0b5d66;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    /* NAV */
+    nav {
+      background: var(--hero-bg);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nav-brand svg { width: 28px; height: 28px; }
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+    }
+    .nav-links a {
+      color: rgba(255,255,255,.75);
+      text-decoration: none;
+      font-size: .9rem;
+      font-weight: 500;
+      transition: color .15s;
+      cursor: pointer;
+    }
+    .nav-links a:hover, .nav-links a.active { color: #fff; }
+    .nav-login {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.25);
+      color: #fff !important;
+      padding: .4rem 1rem;
+      border-radius: 8px;
+      font-weight: 600 !important;
+      transition: background .15s;
+      text-decoration: none !important;
+    }
+    .nav-login:hover { background: rgba(255,255,255,.22) !important; }
+
+    /* HERO */
+    .hero {
+      background: var(--hero-bg);
+      padding-block: 4rem 3.5rem;
+      text-align: center;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: .75rem;
+    }
+    .hero p {
+      color: rgba(255,255,255,.7);
+      font-size: 1.05rem;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* FILTER TABS */
+    .filters {
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 2rem 1rem 1.5rem;
+    }
+    .filter-btn {
+      padding: .45rem 1.1rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: .88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .filter-btn:hover { border-color: var(--teal); color: var(--teal); }
+    .filter-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+    /* GRID */
+    .team-grid {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+      padding: 0 1rem 4rem;
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: box-shadow .2s, transform .2s;
+    }
+    .card:hover { box-shadow: 0 12px 32px -12px rgba(11,93,102,.2); transform: translateY(-2px); }
+    .card-avatar {
+      width: 100%;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--teal-light);
+      position: relative;
+    }
+    .card-avatar .initials {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+    .card-badge {
+      position: absolute;
+      bottom: 1rem;
+      right: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: .25rem .75rem;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--teal);
+    }
+    .card-body { padding: 1.25rem; }
+    .card-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: .2rem;
+    }
+    .card-username { display: none; }
+    .card-spec {
+      display: inline-block;
+      background: var(--tag-bg);
+      color: var(--tag-fg);
+      padding: .25rem .7rem;
+      border-radius: 20px;
+      font-size: .78rem;
+      font-weight: 600;
+      margin-bottom: .85rem;
+    }
+    .card-info { display: flex; flex-direction: column; gap: .4rem; }
+    .card-info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: .5rem;
+      font-size: .84rem;
+      color: var(--muted);
+    }
+    .card-info-row svg { flex-shrink: 0; margin-top: 2px; }
+    .card-divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+    .card-contact {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+    .contact-btn {
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: .35rem .9rem;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* SECTIONS */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* HOME */
+    .home-hero {
+      background: var(--hero-bg);
+      padding: 5rem 1rem 4rem;
+      text-align: center;
+    }
+    .home-hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 1rem;
+    }
+    .home-hero p { color: rgba(255,255,255,.75); font-size: 1.1rem; max-width: 580px; margin: 0 auto 2rem; }
+    .home-cta {
+      display: inline-block;
+      background: #fff;
+      color: var(--teal-dark);
+      font-weight: 700;
+      padding: .85rem 2rem;
+      border-radius: 12px;
+      text-decoration: none;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .stats-row {
+      max-width: 900px;
+      margin: 3rem auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1.25rem;
+      padding: 0 1rem 3rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem 1.25rem;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--teal);
+    }
+    .stat-label { font-size: .85rem; color: var(--muted); margin-top: .3rem; }
+
+    /* DIENSTEN */
+    .diensten-grid {
+      max-width: 1000px;
+      margin: 2.5rem auto 4rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+      padding: 0 1rem;
+    }
+    .dienst-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+    .dienst-icon {
+      width: 44px; height: 44px;
+      background: var(--teal-light);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1rem;
+      color: var(--teal);
+    }
+    .dienst-card h3 { font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: .4rem; }
+    .dienst-card p { font-size: .875rem; color: var(--muted); line-height: 1.55; }
+
+    /* CONTACT */
+    .contact-wrap {
+      max-width: 760px;
+      margin: 2.5rem auto 4rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      padding: 0 1rem;
+    }
+    @media (max-width: 600px) { .contact-wrap { grid-template-columns: 1fr; } }
+    .contact-info h3 { font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; }
+    .contact-row { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .85rem; font-size: .9rem; color: var(--muted); }
+    .contact-row svg { flex-shrink: 0; color: var(--teal); margin-top: 2px; }
+    .contact-form { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+    .contact-form h3 { font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+    .form-field { margin-bottom: .85rem; }
+    .form-field label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: .3rem; color: var(--muted); }
+    .form-field input, .form-field textarea {
+      width: 100%; padding: .65rem .9rem;
+      border: 1px solid var(--border); border-radius: 10px;
+      font-size: .9rem; font-family: inherit;
+      background: var(--bg); color: var(--ink);
+    }
+    .form-field input:focus, .form-field textarea:focus { outline: none; border-color: var(--teal); }
+    .form-field textarea { resize: vertical; min-height: 80px; }
+    .form-submit {
+      width: 100%; padding: .75rem;
+      background: var(--teal); color: #fff;
+      border: none; border-radius: 10px;
+      font-weight: 700; font-size: .95rem; cursor: pointer;
+    }
+
+    /* FOOTER */
+    footer {
+      background: var(--hero-bg);
+      color: rgba(255,255,255,.55);
+      text-align: center;
+      font-size: .82rem;
+      padding: 1.5rem;
+    }
+    footer strong { color: rgba(255,255,255,.8); }
+
+    @media (max-width: 600px) {
+      .nav-links { display: none; }
+      .team-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" onclick="showSection('home',this)">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+    HealthBridge
+  </a>
+  <ul class="nav-links">
+    <li><a id="nav-home" onclick="showSection('home',this)">Home</a></li>
+    <li><a id="nav-diensten" onclick="showSection('diensten',this)">Diensten</a></li>
+    <li><a id="nav-team" onclick="showSection('team',this)">Ons Team</a></li>
+    <li><a id="nav-contact" onclick="showSection('contact',this)">Contact</a></li>
+    <li><a href="/" class="nav-login">Portaal</a></li>
+  </ul>
+</nav>
+
+<!-- HOME -->
+<div class="section active" id="sec-home">
+  <div class="home-hero">
+    <h1>Uw gezondheid,<br>onze prioriteit</h1>
+    <p>HealthBridge biedt gespecialiseerde zorg op maat, met een multidisciplinair team van artsen en verpleegkundigen.</p>
+    <a class="home-cta" onclick="showSection('team',document.getElementById('nav-team'))">Ontmoet ons team</a>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num">24+</div><div class="stat-label">Specialisten</div></div>
+    <div class="stat-card"><div class="stat-num">3</div><div class="stat-label">Afdelingen</div></div>
+    <div class="stat-card"><div class="stat-num">12.000+</div><div class="stat-label">Patiënten per jaar</div></div>
+    <div class="stat-card"><div class="stat-num">98%</div><div class="stat-label">Tevredenheidsscore</div></div>
+  </div>
+</div>
+
+<!-- DIENSTEN -->
+<div class="section" id="sec-diensten">
+  <div class="hero"><h1>Onze Diensten</h1><p>Gespecialiseerde zorg in meerdere medische disciplines.</p></div>
+  <div class="diensten-grid">
+    <div class="dienst-card">
+      <div class="dienst-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+      <h3>Cardiologie</h3>
+      <p>Diagnose en behandeling van hart- en vaatziekten, inclusief echografisch onderzoek en ECG-monitoring.</p>
+    </div>
+    <div class="dienst-card">
+      <div class="dienst-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <h3>Neurologie</h3>
+      <p>Behandeling van aandoeningen van het zenuwstelsel, waaronder migraine, epilepsie en multiple sclerose.</p>
+    </div>
+    <div class="dienst-card">
+      <div class="dienst-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+      <h3>Orthopedie</h3>
+      <p>Chirurgische en conservatieve behandeling van aandoeningen aan het bewegingsapparaat.</p>
+    </div>
+    <div class="dienst-card">
+      <div class="dienst-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <h3>Verpleging</h3>
+      <p>24/7 verpleegkundige zorg door een gespecialiseerd team voor opgenomen en poliklinische patiënten.</p>
+    </div>
+    <div class="dienst-card">
+      <div class="dienst-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+      <h3>Afspraken</h3>
+      <p>Online afsprakenbeheer via ons patiëntenportaal. Raadpleeg uw dossier en plan consultaties.</p>
+    </div>
+    <div class="dienst-card">
+      <div class="dienst-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <h3>Medische rapporten</h3>
+      <p>Digitale verslaggeving en opvolging van uw medisch dossier, toegankelijk via het beveiligd portaal.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TEAM -->
+<div class="section" id="sec-team">
+  <div class="hero">
+    <h1>Ons Medisch Team</h1>
+    <p>Maak kennis met de specialisten die elke dag klaarstaan voor uw gezondheid.</p>
+  </div>
+  <div class="filters" id="filters">
+    <button class="filter-btn active" onclick="filter('all', this)">Alle specialisten</button>
+    <button class="filter-btn" onclick="filter('Cardiologie', this)">Cardiologie</button>
+    <button class="filter-btn" onclick="filter('Neurologie', this)">Neurologie</button>
+    <button class="filter-btn" onclick="filter('Orthopedie', this)">Orthopedie</button>
+    <button class="filter-btn" onclick="filter('Verpleging', this)">Verpleging</button>
+    <button class="filter-btn" onclick="filter('Administratie', this)">Administratie</button>
+  </div>
+  <div class="team-grid" id="grid"></div>
+</div>
+
+<!-- CONTACT -->
+<div class="section" id="sec-contact">
+  <div class="hero"><h1>Contact</h1><p>Neem contact op met ons team of bezoek ons in Hasselt.</p></div>
+  <div class="contact-wrap">
+    <div class="contact-info">
+      <h3>HealthBridge Medisch Centrum</h3>
+      <div class="contact-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Universiteitslaan 1, 3500 Hasselt
+      </div>
+      <div class="contact-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92V19a2 2 0 0 1-2.18 2A19.72 19.72 0 0 1 3 4.18 2 2 0 0 1 5 2h2.09a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        +32 11 00 00 00
+      </div>
+      <div class="contact-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        info@healthbridge.be
+      </div>
+      <div class="contact-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Ma–Vr: 08:00–18:00 · Za: 09:00–13:00
+      </div>
+    </div>
+    <div class="contact-form">
+      <h3>Stuur een bericht</h3>
+      <form onsubmit="this.innerHTML='<p style=color:#0e7c86;font-weight:600>Bericht verzonden. Wij nemen spoedig contact op.</p>';return false;">
+        <div class="form-field"><label>Naam</label><input type="text" placeholder="Uw volledige naam"></div>
+        <div class="form-field"><label>E-mail</label><input type="email" placeholder="uw@email.be"></div>
+        <div class="form-field"><label>Bericht</label><textarea placeholder="Hoe kunnen wij u helpen?"></textarea></div>
+        <button type="submit" class="form-submit">Versturen</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>HealthBridge NV</strong> · Universitair Medisch Centrum · Hasselt, België<br>
+  &copy; 2026 — Alle rechten voorbehouden · <a href="#" style="color:rgba(255,255,255,.5)">Privacybeleid</a>
+</footer>
+
+<script>
+const staff = [
+  { name:"Dr. Thomas Peeters", username:"dr.peeters", spec:"Cardiologie", dept:"Cardiologie", title:"Hoofd Cardiologie", years:"Verbonden sinds 2018", email:"t.peeters@healthbridge.be", riziv:"1-23456-78-901", initials:"TP" },
+  { name:"Dr. Sophie Laurent", username:"dr.laurent", spec:"Neurologie", dept:"Neurologie", title:"Neuroloog", years:"Verbonden sinds 2020", email:"s.laurent@healthbridge.be", riziv:"1-34567-89-012", initials:"SL" },
+  { name:"Dr. Marc Vermeulen", username:"dr.vermeulen", spec:"Orthopedie", dept:"Orthopedie", title:"Orthopedisch Chirurg", years:"Verbonden sinds 2015", email:"m.vermeulen@healthbridge.be", riziv:"1-45678-90-123", initials:"MV" },
+  { name:"Verpleegkundige J. Claes", username:"nurse01", spec:"Verpleging", dept:"Verpleging", title:"Hoofdverpleegkundige", years:"Verbonden sinds 2019", email:"j.claes@healthbridge.be", riziv:"—", initials:"JC" },
+  { name:"Verpleegkundige A. Martens", username:"nurse02", spec:"Verpleging", dept:"Verpleging", title:"Verpleegkundige Intensieve Zorg", years:"Verbonden sinds 2021", email:"a.martens@healthbridge.be", riziv:"—", initials:"AM" },
+  { name:"L. Bogaert", username:"receptie", spec:"Administratie", dept:"Administratie", title:"Patiëntenadministratie", years:"Verbonden sinds 2022", email:"receptie@healthbridge.be", riziv:"—", initials:"LB" },
+  { name:"Systeem Administrator", username:"admin", spec:"Administratie", dept:"Administratie", title:"IT & Systeembeheer", years:"Verbonden sinds 2017", email:"admin@healthbridge.be", riziv:"—", initials:"SA" }
+];
+
+function icon(path) {
+  return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${path}</svg>`;
+}
+
+function renderCard(p) {
+  return `
+  <div class="card" data-dept="${p.dept}">
+    <div class="card-avatar">
+      <div class="initials">${p.initials}</div>
+      <span class="card-badge">${p.spec}</span>
+    </div>
+    <div class="card-body">
+      <div class="card-name">${p.name}</div>
+      <div class="card-username">${p.username}</div>
+      <span class="card-spec">${p.title}</span>
+      <div class="card-info">
+        <div class="card-info-row">
+          ${icon('<path d="M22 16.92V19a2 2 0 0 1-2.18 2A19.72 19.72 0 0 1 3 4.18 2 2 0 0 1 5 2h2.09a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>')}
+          <span>${p.email}</span>
+        </div>
+        <div class="card-info-row">
+          ${icon('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>')}
+          <span>${p.years}</span>
+        </div>
+        ${p.riziv !== '—' ? `<div class="card-info-row">${icon('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<span>RIZIV: ${p.riziv}</span></div>` : ''}
+      </div>
+      <hr class="card-divider">
+      <div class="card-contact">
+        <span>${p.email}</span>
+        <span class="contact-btn">Contact</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function filter(dept, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.card').forEach(c => {
+    c.style.display = (dept === 'all' || c.dataset.dept === dept) ? '' : 'none';
+  });
+}
+
+function showSection(id, link) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  document.querySelectorAll('.nav-links a:not(.nav-login)').forEach(a => a.classList.remove('active'));
+  if (link) link.classList.add('active');
+}
+
+document.getElementById('grid').innerHTML = staff.map(renderCard).join('');
+</script>
+
+</body>
+</html>
