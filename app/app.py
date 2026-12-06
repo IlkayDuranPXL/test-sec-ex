@@ -185,6 +185,23 @@ def search():
     return render_template('search.html', results=results, name=name, error=error)
 
 
+@app.route('/diagnostics')
+def diagnostics():
+    if 'user' not in session:
+        return redirect('/')
+
+    host   = request.args.get('host', '')
+    output = ''
+
+    if host:
+        import subprocess
+        # VULNERABILITY: Command Injection (OWASP A03, CWE-78)
+        # host-parameter wordt direct in een shell-commando geplakt — geen sanitisatie
+        output = subprocess.getoutput(f"ping -c 1 {host}")
+
+    return render_template('diagnostics.html', output=output, host=host, user=session['user'])
+
+
 @app.route('/logout')
 def logout():
     session.clear()

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Netwerk Diagnostics</title>
+  <style>
+    :root{--teal:#0e7c86;--teal-dark:#0b5d66;--ink:#0f2a30;--muted:#5b7b80;--line:#e2eef0;--bg:#eef6f7;--card:#ffffff;}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+    .topbar{background:linear-gradient(90deg,var(--teal-dark),var(--teal));color:#fff;padding:.9rem 2rem;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px rgba(11,93,102,.25)}
+    .topbar .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.15rem}
+    .topbar .nav{display:flex;gap:1.2rem;font-size:.9rem}
+    .topbar a{color:#fff;text-decoration:none;font-weight:600;opacity:.95}
+    .topbar a:hover{opacity:1;text-decoration:underline}
+    .container{max-width:900px;margin:2rem auto;padding:0 1.25rem}
+    .page-title{font-size:1.4rem;font-weight:800;margin-bottom:1.2rem}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.6rem;margin-bottom:1.4rem;box-shadow:0 10px 30px -20px rgba(11,93,102,.3)}
+    .card p{color:var(--muted);font-size:.93rem;margin-bottom:1rem}
+    .input-row{display:flex;gap:.8rem;flex-wrap:wrap}
+    input[type=text]{flex:1;min-width:200px;padding:.65rem 1rem;border:1px solid var(--line);border-radius:10px;font-size:.95rem;outline:none}
+    input[type=text]:focus{border-color:var(--teal)}
+    button{padding:.65rem 1.4rem;background:var(--teal);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer}
+    button:hover{background:var(--teal-dark)}
+    .output{background:#0f2a30;color:#a8f0c6;font-family:'Courier New',monospace;font-size:.88rem;padding:1.2rem 1.4rem;border-radius:12px;white-space:pre-wrap;word-break:break-all;min-height:80px;margin-top:1rem}
+    .badge{display:inline-block;background:#fef3cd;color:#856404;border:1px solid #ffc107;border-radius:6px;padding:.2rem .6rem;font-size:.78rem;font-weight:700;margin-bottom:.8rem}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"/></svg>
+      HealthBridge
+    </div>
+    <div class="nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/patients">Patiënten</a>
+      <a href="/appointments">Afspraken</a>
+      <a href="/logout">Uitloggen</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="page-title">Netwerk Diagnostics</div>
+
+    <div class="card">
+      <span class="badge">Admin Tool</span>
+      <p>Controleer de bereikbaarheid van interne servers en externe endpoints. Voer een hostnaam of IP-adres in om een ping uit te voeren.</p>
+      <form method="GET" action="/diagnostics">
+        <div class="input-row">
+          <input type="text" name="host" placeholder="bijv. 8.8.8.8 of intern-server.local" value="{{ host }}">
+          <button type="submit">Ping uitvoeren</button>
+        </div>
+      </form>
+      {% if output %}
+      <div class="output">{{ output }}</div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
