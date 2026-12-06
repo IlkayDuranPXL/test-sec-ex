@@ -77,8 +77,11 @@ def set_setting(key, value):
 
 @app.route('/')
 def index():
-    # De mededeling-banner wordt ongeëscaped getoond (stored XSS, zie /announcement)
-    return render_template('index.html', announcement=get_setting('announcement'))
+    # VULNERABILITY: de 'msg'-parameter wordt ongeëscaped teruggegeven (reflected XSS,
+    # OWASP A03 / CWE-79). Een aanvaller kan een geprepareerde link sturen.
+    return render_template('index.html',
+                           msg=request.args.get('msg', ''),
+                           announcement=get_setting('announcement'))
 
 
 @app.route('/login', methods=['POST'])
@@ -89,10 +92,11 @@ def login():
     conn, db_type = get_connection()
     cursor = conn.cursor()
 
-    # VULNERABILITY: SQL Injection in authenticatie (OWASP A03)
-    # Input wordt direct in de query geplakt — geen parameters, geen sanitisatie
-    query = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"
-    cursor.execute(query)
+    # FIX: geparametriseerde query — geen SQL injection meer (OWASP A03 verholpen)
+    cursor.execute(
+        "SELECT * FROM users WHERE username = ? AND password = ?",
+        (username, password)
+    )
     user = cursor.fetchone()
     conn.close()
 
@@ -100,6 +104,7 @@ def login():
         session['user'] = username
         return redirect('/dashboard')
     return render_template('index.html', error='Ongeldige gebruikersnaam of wachtwoord.',
+                           msg=request.args.get('msg', ''),
                            announcement=get_setting('announcement'))
 
 
@@ -195,18 +200,17 @@ def search():
             conn, db_type = get_connection()
             cursor = conn.cursor()
 
-            # VULNERABILITY: SQL Injection in patiëntzoekopdracht (OWASP A03)
-            # Aanvaller kan bijv. invoeren: ' UNION SELECT username,password,3,4,5 FROM users--
-            query = (
-                f"SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
-                f"FROM patients WHERE last_name = '{name}'"
+            # FIX: geparametriseerde query — geen SQL injection meer (OWASP A03 verholpen)
+            cursor.execute(
+                "SELECT patient_id, first_name, last_name, date_of_birth, diagnosis "
+                "FROM patients WHERE last_name = ?",
+                (name,)
             )
-            cursor.execute(query)
             results = cursor.fetchall()
             conn.close()
-        except Exception as e:
-            # VULNERABILITY: foutmelding lekt interne details (OWASP A05)
-            error = str(e)
+        except Exception:
+            # Generieke foutafhandeling — geen interne details meer lekken
+            error = 'Er ging iets mis bij het zoeken.'
 
     return render_template('search.html', results=results, name=name, error=error)
 
