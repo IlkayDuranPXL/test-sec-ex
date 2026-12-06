@@ -309,6 +309,54 @@ def diagnostics():
     return render_template('diagnostics.html', output=output, host=host, user=session['user'])
 
 
+def current_role():
+    """Bepaalt de rol op basis van de DB (niet te vertrouwen op de cookie-inhoud)."""
+    if 'user' not in session:
+        return None
+    rows = _query_all("SELECT role FROM users WHERE username = ?", (session['user'],))
+    return rows[0][0] if rows else None
+
+
+@app.route('/beheer')
+def beheer():
+    if 'user' not in session:
+        return redirect('/login')
+    # Alleen admins mogen gebruikers beheren.
+    if current_role() != 'admin':
+        return render_template('beheer.html', user=session['user'],
+                               role=current_role(), users=None, denied=True), 403
+    users = _query_all("SELECT id, username, role FROM users ORDER BY id")
+    return render_template('beheer.html', user=session['user'], role='admin',
+                           users=users, denied=False, msg=request.args.get('ok', ''))
+
+
+@app.route('/beheer/reset', methods=['POST'])
+def beheer_reset():
+    if 'user' not in session or current_role() != 'admin':
+        return redirect('/login')
+    target = request.form.get('username', '')
+    newpw = request.form.get('newpass', '') or 'Reset2026!'
+    pw_hash = hashlib.md5(newpw.encode()).hexdigest()
+    conn, _ = get_connection()
+    conn.cursor().execute("UPDATE users SET password = ? WHERE username = ?", (pw_hash, target))
+    conn.commit()
+    conn.close()
+    return redirect(f"/beheer?ok=Wachtwoord van '{target}' gereset.")
+
+
+@app.route('/beheer/delete', methods=['POST'])
+def beheer_delete():
+    if 'user' not in session or current_role() != 'admin':
+        return redirect('/login')
+    target = request.form.get('username', '')
+    if target != session['user']:          # jezelf niet verwijderen
+        conn, _ = get_connection()
+        conn.cursor().execute("DELETE FROM users WHERE username = ?", (target,))
+        conn.commit()
+        conn.close()
+    return redirect(f"/beheer?ok=Gebruiker '{target}' verwijderd.")
+
+
 # VULNERABILITY: exposed debug endpoint lekt Managed Identity token (T1552.005)
 @app.route('/debug/token')
 def debug_token():

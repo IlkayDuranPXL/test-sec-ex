@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthBridge — Gebruikersbeheer</title>
+  <style>
+    :root{--teal:#0e7c86;--teal-dark:#0b5d66;--ink:#0f2a30;--muted:#5b7b80;--line:#e2eef0;--bg:#eef6f7;--card:#ffffff}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+    .topbar{background:linear-gradient(90deg,var(--teal-dark),var(--teal));color:#fff;padding:.9rem 2rem;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px rgba(11,93,102,.25)}
+    .topbar .brand{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.15rem}
+    .topbar .brand svg{width:22px;height:22px}
+    .topbar .nav{display:flex;gap:1.3rem;align-items:center;font-size:.9rem}
+    .topbar a{color:#fff;text-decoration:none;font-weight:600;opacity:.92}
+    .topbar a:hover,.topbar a.active{opacity:1;text-decoration:underline}
+    .container{max-width:900px;margin:2rem auto;padding:0 1.25rem}
+    .page-title{font-size:1.4rem;font-weight:800;margin-bottom:.3rem}
+    .lead{color:var(--muted);font-size:.92rem;margin-bottom:1.3rem}
+    .ok{background:#e8f6ec;color:#1f7a3d;border:1px solid #bfe6c9;border-radius:12px;padding:.8rem 1.1rem;margin-bottom:1.2rem;font-size:.9rem}
+    .denied{background:#fdecec;color:#b4322b;border:1px solid #f6cbc8;border-radius:12px;padding:1.1rem 1.3rem;font-size:.95rem}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px -20px rgba(11,93,102,.35);overflow:hidden}
+    table{width:100%;border-collapse:collapse}
+    th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);padding:.7rem 1.2rem;background:#f7fbfb}
+    td{padding:.7rem 1.2rem;border-top:1px solid #eef5f6;font-size:.9rem;vertical-align:middle}
+    .role{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;background:#e3f3f4;color:#0b5d66}
+    .role.admin{background:#fde8e8;color:#b4322b}
+    form.inline{display:inline-flex;gap:.4rem;align-items:center}
+    input[type=text]{border:1px solid var(--line);border-radius:8px;padding:.35rem .6rem;font-size:.82rem;width:130px}
+    button{border:none;border-radius:8px;padding:.4rem .8rem;font-size:.8rem;font-weight:700;cursor:pointer}
+    .btn-reset{background:var(--teal);color:#fff}
+    .btn-del{background:#b4322b;color:#fff}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.8 5.4 4.2 7.6 3.8 9.6 4.9 12 7.4c2.4-2.5 4.4-3.6 6.6-3.2C22 4.8 23.7 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      HealthBridge
+    </div>
+    <div class="nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/search">Patiënten</a>
+      <a href="/appointments">Afspraken</a>
+      <a href="/notes">Berichten</a>
+      <a href="/announcement">Mededeling</a>
+      <a href="/diagnostics">Systeemdiagnose</a>
+      <a href="/beheer" class="active">Gebruikersbeheer</a>
+      <a href="/logout">Uitloggen</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2 class="page-title">Gebruikersbeheer</h2>
+    {% if denied %}
+    <p class="lead">Beheer van alle accounts van het patiëntenportaal.</p>
+    <div class="denied">
+      <strong>Geen toegang.</strong> Deze pagina is alleen voor <b>admin</b>-accounts.
+      Je bent ingelogd als <b>{{ user }}</b> (rol: {{ role or 'onbekend' }}).
+    </div>
+    {% else %}
+    <p class="lead">Ingelogd als <b>{{ user }}</b> (rol: admin) — je kunt alle gebruikers beheren.</p>
+    {% if msg %}<div class="ok">{{ msg }}</div>{% endif %}
+    <div class="panel">
+      <table>
+        <thead><tr><th>ID</th><th>Gebruikersnaam</th><th>Rol</th><th>Acties</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ u[0] }}</td>
+            <td>{{ u[1] }}</td>
+            <td><span class="role {{ 'admin' if u[2]=='admin' else '' }}">{{ u[2] }}</span></td>
+            <td>
+              <form class="inline" method="POST" action="/beheer/reset">
+                <input type="hidden" name="username" value="{{ u[1] }}">
+                <input type="text" name="newpass" placeholder="nieuw wachtwoord">
+                <button class="btn-reset" type="submit">Reset</button>
+              </form>
+              <form class="inline" method="POST" action="/beheer/delete" onsubmit="return confirm('Gebruiker {{ u[1] }} verwijderen?')">
+                <input type="hidden" name="username" value="{{ u[1] }}">
+                <button class="btn-del" type="submit">Verwijder</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>
