@@ -126,8 +126,12 @@ az deployment group create \
 
 ## Documentatie
 
-- [Demo-gids](docs/demo-guide.md) — presentatie stap voor stap
+- [**Eindrapport**](docs/rapport/eindrapport.md) — hoofddocument (±10 pagina's, voor indiening)
+- [Schema's](docs/schemas/README.md) — infrastructuur, architectuur, pipeline, attack path, SOC-flow
+- [CTI-rapport](docs/cti-report.md) — dreigingsactor ALPHV/BlackCat + TTP-mapping
 - [Threat model](docs/threat-model.md) — STRIDE-analyse + CVSS
+- [Remediatierapport](docs/remediatie-rapport.md) — bevindingen + fixes + pipeline-impact
+- [Demo-gids](docs/demo-guide.md) — presentatie stap voor stap
 - [AI-log](docs/ai-log.md) — AI-gebruik gedocumenteerd
 - [Reflectie](docs/reflectie.md) — technische keuzes + leerpunten
 - [IR Playbook](blue-team/incident-response/ir-playbook.md) — NIST incident response
