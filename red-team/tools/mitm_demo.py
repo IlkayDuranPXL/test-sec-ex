@@ -71,7 +71,7 @@ def login(base: str, user: str, pwd: str) -> requests.Session:
 
 def main():
     ap = argparse.ArgumentParser(description="XSS session capture demo")
-    ap.add_argument("--url", default="http://localhost:8080")
+    ap.add_argument("--url", default="https://healthbridge-lab-app.azurewebsites.net")
     ap.add_argument("--attacker", default="admin", help="login voor de aanvaller (geldige creds)")
     ap.add_argument("--attacker-pass", default="admin123")
     ap.add_argument("--victim", default="dr.peeters")

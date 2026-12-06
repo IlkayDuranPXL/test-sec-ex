@@ -8,7 +8,7 @@
 # ==========================================================================
 set -euo pipefail
 
-URL="${1:-http://localhost:8080}"
+URL="${1:-https://healthbridge-lab-app.azurewebsites.net}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TOOLS="$ROOT/red-team/tools"
 
