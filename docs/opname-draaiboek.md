@@ -149,6 +149,24 @@ python cmd_exploit.py --cookie <buitgemaakte_session> --crack wordlist.txt
 ```
 Dit misbruikt dezelfde command injection, dumpt de users-tabel én kraakt de hashes.
 
+## Krachtige variant — via het hardcoded secret (geen cookie/wachtwoord nodig)
+In stap 4 vond je met `cat app.py` het secret `healthbridge2024`. Flask-sessies zijn
+slechts HMAC-gesigneerde cookies, dus met dat secret **forge** je zelf een geldige
+admin-sessie — zonder een slachtoffer, zonder een gestolen cookie en zonder wachtwoord:
+```bash
+cd red-team/tools
+python cmd_exploit.py --forge-secret healthbridge2024 --crack wordlist.txt
+```
+Dit: (1) signeert een admin-cookie met het gelekte secret, (2) misbruikt de command
+injection op `/diagnostics`, (3) dumpt de users-tabel en (4) kraakt alle MD5-hashes —
+**7/7**. Dit toont de volle impact van CWE-798 (hardcoded credentials): het secret uit de
+broncode = de sleutel tot elke sessie én, via de RCE, tot alle wachtwoorden.
+
+Losse session forgery tonen (alleen de cookie):
+```bash
+python session_demo.py --secret healthbridge2024 --user admin --url https://healthbridge-lab-app.azurewebsites.net
+```
+
 ## Samenvatting van de keten (voor de slide)
 `reflected XSS op /login` → `session token gestolen (MitM)` → `ingelogd zonder wachtwoord`
 → `command injection op /diagnostics (RCE)` → `secret + users-tabel gedumpt` →
