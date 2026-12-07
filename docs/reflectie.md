@@ -81,3 +81,63 @@ Aanvankelijk focusten we op live exploitatie van cloud-aanvallen (IMDS token the
 | DevSecOps pipeline | Ilkay |
 | Threat model (STRIDE) | Burak |
 | Documentatie + demo-guide | Samen |
+
+---
+
+## Persoonlijke reflecties
+
+### Ilkay Duran
+
+**Technisch leerpunt:**  
+Dit project was de eerste keer dat ik een volledige DevSecOps-pipeline van nul heb opgebouwd. Het samenspel tussen Gitleaks, Semgrep, Trivy, OWASP ZAP en Checkov in één pipeline — waarbij de Security Gate als blokkade fungeert — maakte concreet wat "shift-left security" in de praktijk betekent. Bijzonder waardevol was het debuggen van de Semgrep-job: een ongeldige severity-waarde zorgde voor een stille crash, waardoor ik leerde hoe je pipeline-fouten methodisch opspoort en niet blindelings op de output vertrouwt.
+
+De Azure Bicep-infrastructuur leerde me hoe IaC en security onlosmakelijk verbonden zijn: een over-geprivilegieerde Managed Identity in een `.bicep`-bestand is een beveiligingslek in code, niet enkel in de cloud. Het koppelen van diagnostic settings aan Microsoft Sentinel via Bicep — zodat `AppServiceHTTPLogs` en `AppServiceConsoleLogs` automatisch naar de SIEM stromen — maakte de link tussen infrastructuur en detectie voor mij heel tastbaar.
+
+Het grootste technische struikelblok was de XSS-demo op de Azure-instantie: de browser blokkeerde een HTTP-beacon vanuit een HTTPS-pagina (mixed content). Dit dwong me om ngrok te configureren als HTTPS-tunnel en de `live_capture.py`-tool aan te passen met een `--catcher-url`-parameter. Dat soort real-world debugging — waarbij theorie botst op browserbeveiliging — leer je niet uit een cursus.
+
+**Persoonlijk leerpunt:**  
+Ik heb geleerd om niet te snel te vertrouwen op het resultaat van een tool, maar altijd de onderliggende werking te begrijpen. AI-assistentie versnelde de structuur en boilerplate aanzienlijk, maar elke keuze — welke scanner, welke severity, welke Bicep-parameter — moest ik zelf valideren en bijsturen waar nodig. De samenwerking in een driehoek waarbij elke persoon een ander deel van de security-stack beheert, vergde expliciete afstemming: wat Burak aanvalt, moet Ferre detecteren, en wat ik bouw moet beide mogelijk maken.
+
+---
+
+### Ibrahim Burak Karaalp
+
+**Technisch leerpunt:**  
+Als red team-verantwoordelijke leerde ik hoe een realistische aanvalsketen wordt opgebouwd zonder ooit een wachtwoord te gebruiken. De combinatie van reflected XSS (sessiecookie stelen) en command injection (broncode uitlezen) illustreert hoe kwetsbaarheden in de applicatielaag elkaar versterken. Bijzonder waardevol was de STRIDE-analyse: door elke dreiging te categoriseren (Spoofing, Tampering, Elevation of Privilege) kon ik gerichter aanvalsscenario's uitwerken die het gehele aanvalspad dekten.
+
+De koppeling van onze aanval aan MITRE ATT&CK — T1539 (Steal Web Session Cookie), T1190 (Exploit Public-Facing App), T1078 (Valid Accounts) — maakte de abstracte frameworks concreet. CTI is pas zinvol als je de link kunt leggen tussen een echte dreigingsactor (ALPHV/BlackCat, CISA AA24-060A) en de technische aanvalsstappen die je zelf uitvoert.
+
+**Persoonlijk leerpunt:**  
+Ethisch hacken vereist een strikter kader dan ik aanvankelijk dacht. Onze payload exfiltreert bewust alleen de session-cookie — nooit wachtwoorden, nooit patiëntdata buiten de labomgeving. Die scope-discipline is geen beperking maar een professionele vereiste. Ik begrijp nu beter waarom penetratietesters een schriftelijk mandaat nodig hebben en waarom elke aanvalsstap gedocumenteerd wordt.
+
+---
+
+### Ferre De Swert
+
+**Technisch leerpunt:**  
+De ontwikkeling van 10 KQL-detectieregels voor Microsoft Sentinel leerde me hoe detection engineering werkt: je vertaalt een aanvalstechniek (bv. session forgery via CWE-798) naar een meetbare afwijking in logdata (geprivilegieerde actie zonder voorafgaande login, via een anti-join op `AppServiceConsoleLogs`). Het verschil tussen een SIEM die logt en een SIEM die detecteert, zit in de precisie van die queries — te breed geeft alert fatigue, te smal mist aanvallen.
+
+Het opzetten van het incident-responseplan op basis van NIST SP 800-61r2 bracht structuur in wat anders een chaotische reactie zou zijn. Stap voor stap — van detectie over containment tot eradicatie en herstel — maakt duidelijk dat IR een proces is, geen ad-hoc activiteit. Het geautomatiseerde containment-script (`containment.ps1`) vertaalde dat proces naar uitvoerbare code.
+
+**Persoonlijk leerpunt:**  
+Ik leerde dat blue team en red team onlosmakelijk verbonden zijn: je kunt geen goede detectieregel schrijven als je niet begrijpt hoe de aanval werkt, en omgekeerd kun je geen effectieve aanval uitvoeren zonder te weten wat de verdediging kan zien. Dit project heeft mij overtuigd van de waarde van een purple team-aanpak: aanvallers en verdedigers die samenwerken om het systeem te versterken.
+
+---
+
+## AI-gebruik
+
+Dit project is ontwikkeld met ondersteuning van **Claude (Anthropic)** als AI-assistent. Het volledige AI-log staat in `docs/ai-log.md`.
+
+**Wat AI heeft bijgedragen:** structuur voor de kwetsbare Flask-app, Semgrep-regelstructuur, pipeline-architectuur, eerste drafts van KQL-detectieregels en Bicep-modules, CTI-analyse op basis van publieke CISA-bronnen.
+
+**Wat het team zelf heeft gedaan:** alle live aanvallen uitvoeren en documenteren op de draaiende Azure-instantie, de pipeline debuggen over meerdere sessies (Semgrep crash, ngrok mixed content, Bicep location conflict, ACR-credentials herstellen na redeploy), alle AI-output valideren en bijsturen waar onjuist, en kritisch beoordelen welke keuzes wel of niet werkten in de praktijk.
+
+**Conclusie over AI als leertool:** AI versnelt structuur en boilerplate, maar geeft geen inzicht. Elk concept — STRIDE, MITRE ATT&CK, KQL anti-join, Flask session signing — moesten we zelf begrijpen om het te kunnen uitleggen, debuggen en toepassen op ons specifieke scenario. AI als assistent werkt; AI als vervanger van begrip werkt niet.
+
+---
+
+## Conclusie
+
+HealthBridge begon als een kwetsbare applicatie op papier en eindigde als een volledig gedocumenteerde, live gedemonstreerde aanvalsketen op een draaiende Azure-omgeving — gedetecteerd door een geautomatiseerde pipeline en een SIEM. De combinatie van red team (aanval), blue team (detectie) en DevSecOps (preventie) illustreert dat security geen losse activiteit is maar een doorlopend proces dat begint bij de eerste regel code.
+
+De belangrijkste les: **één ontbrekende `HttpOnly`-flag plus één `| safe`-filter in een Jinja2-template volstaan om een zorgverlener zijn sessie af te nemen zonder ooit zijn wachtwoord te kennen.** Kleine configuratiefouten hebben grote gevolgen — en ze worden gevonden door automatisering, niet door handmatige review.
