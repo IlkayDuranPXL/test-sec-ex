@@ -57,6 +57,15 @@ team, contact), een loginpagina en een afgeschermd portaal (dashboard, patiënte
 afspraken, berichten, mededeling, systeemdiagnose). Alle patiënt-, afspraak- en
 rapportgegevens zijn verzonnen.
 
+![HealthBridge homepagina](afbeeldingen/01-website-home.png)
+*Figuur 1 — Homepagina van het HealthBridge-patiëntenportaal*
+
+![Dashboard na login als dr.peeters](afbeeldingen/02-dashboard.png)
+*Figuur 2 — Dashboard na inloggen als dr.peeters*
+
+![Azure resource group](afbeeldingen/15-azure-resources.png)
+*Figuur 3 — Azure Portal: resource group `healthbridge-lab-rg` met alle gecreëerde resources*
+
 ---
 
 ## 3. Infrastructuur en architectuur
@@ -141,6 +150,12 @@ python live_capture.py --url http://localhost:8080 --vector reflected
 ```
 > Resultaat: `COOKIE OPGEVANGEN … SESSIE OVERGENOMEN — ingelogd als 'dr.peeters' zonder wachtwoord.`
 
+![XSS cookie capture terminal output](afbeeldingen/06-cookie-capture.png)
+*Figuur 4 — `live_capture.py`: sessiecookie van dr.peeters onderschept via reflected XSS*
+
+![Cookie in browser DevTools](afbeeldingen/07-cookie-devtools.png)
+*Figuur 5 — Browser DevTools: sessiecookie zichtbaar via `document.cookie` (geen HttpOnly)*
+
 MITRE: **T1539** (Steal Web Session Cookie), **T1550.004** (Web Session Cookie),
 **T1059.007** (JavaScript).
 
@@ -152,6 +167,9 @@ execution. Zo wordt de broncode uitgelezen:
 
 - `&& ls` → alle bestanden op de server
 - `&& cat app.py` → **`app.secret_key = 'healthbridge2024'`** (hardcoded secret, V5)
+
+![Command injection toont app.py met secret](afbeeldingen/08-command-injection-secret.png)
+*Figuur 6 — Command injection op `/diagnostics`: `secret_key = 'healthbridge2024'` zichtbaar in de output*
 
 MITRE: **T1190** (Exploit Public-Facing App), **T1059** (Command Interpreter).
 
@@ -169,6 +187,12 @@ in stap 2 gevonden secret (V5) een geldige **admin**-cookie, **zonder** wachtwoo
 python session_demo.py --secret healthbridge2024 --user admin --url https://healthbridge-lab-app.azurewebsites.net
 ```
 > Resultaat: `SESSIE VERVALST — ingelogd als 'admin' zonder wachtwoord.`
+
+![Session forgery terminal](afbeeldingen/09-session-forgery.png)
+*Figuur 7 — `session_demo.py`: admin-sessiecookie gegenereerd met het gestolen secret*
+
+![Admin dashboard na sessie-injectie](afbeeldingen/10-admin-overname.png)
+*Figuur 8 — Admin-dashboard na sessie-injectie: volledige accountovername zonder wachtwoord*
 
 MITRE: **T1078** (Valid Accounts); impact van **CWE-798** (OWASP A02). Wie het secret kent,
 bezit elke sessie — de volledige accountovername.
@@ -201,6 +225,15 @@ security-gates:
 Bij een HIGH/CRITICAL bevinding blokkeert de **security gate** de deployment. Dit toont
 de DevSecOps-cyclus: **detecteer → blokkeer → fix → herbevestig**.
 
+![GitHub Actions pipeline overzicht](afbeeldingen/14-pipeline.png)
+*Figuur 9 — GitHub Actions pipeline: Gitleaks ❌, Semgrep ❌, OWASP ZAP ❌ → Security Gate blokkeert deployment*
+
+![OWASP ZAP Cookie No HttpOnly bevinding](afbeeldingen/05-zap-bevinding.png)
+*Figuur 10 — OWASP ZAP: `Cookie No HttpOnly Flag` (CWE-1004) op `/forgot-password`*
+
+![OWASP ZAP volledige alerts](afbeeldingen/05b-zap-overzicht.png)
+*Figuur 11 — OWASP ZAP: overzicht van alle 12 WARN-NEW alerts*
+
 ---
 
 ## 8. Detectie — Microsoft Sentinel
@@ -215,6 +248,12 @@ AiTM-phishing tot exfiltratie. Specifiek voor dit scenario:
   App-exfiltratie dekken de cloud-fase.
 
 Een **workbook** visualiseert de alerts; detecties koppelen naar de incident-respons.
+
+![Microsoft Sentinel SECURITY_EVENT logs](afbeeldingen/13-sentinel-alert.png)
+*Figuur 12 — Microsoft Sentinel: SECURITY_EVENT logs — `admin_access`, `diagnostics_exec` gedetecteerd*
+
+![Microsoft Sentinel XSS detectie](afbeeldingen/13b-sentinel-xss-detectie.png)
+*Figuur 13 — Microsoft Sentinel: XSS-payload in HTTP-logs (`<script`, `document.cookie`) gedetecteerd op `/login`*
 
 ---
 
@@ -289,9 +328,10 @@ SQL injection naar session-diefstal en de teamverdeling.
 
 ## Bijlagen
 
-- **A. Screenshots:** `docs/rapport/afbeeldingen/` — login, dashboard, ZAP-bevinding,
-  `live_capture` cookievangst, command injection (`cat app.py` → secret), session forgery
-  (admin zonder wachtwoord), pipeline-run, Sentinel-alert. _(toevoegen vóór indiening)_
+- **A. Screenshots:** `docs/rapport/afbeeldingen/` — 13 afbeeldingen opgenomen als Figuren 1–13 in dit rapport:
+  homepagina, dashboard, Azure resources, XSS cookie-vangst (live_capture.py),
+  cookie DevTools, command injection (secret), session forgery, admin-overname,
+  ZAP bevinding, ZAP overzicht, pipeline-run, Sentinel SECURITY_EVENT logs, Sentinel XSS-detectie.
 - **B. Schema's:** `docs/schemas/README.md`
 - **C. Reproductie:** `red-team/tools/MITM_DEMO.md` + `docs/opname-draaiboek.md`
 - **D. AI-log:** `docs/ai-log.md`
